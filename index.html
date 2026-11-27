@@ -159,4 +159,149 @@ window.addEventListener('online',connection);window.addEventListener('offline',c
 connection();renderAll();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
+
+<div id="firebaseLogin" style="display:none;position:fixed;inset:0;background:#f4f6f8;z-index:9999;align-items:center;justify-content:center;padding:20px;font-family:system-ui">
+  <div style="background:white;padding:25px;border-radius:18px;width:100%;max-width:380px">
+    <h2 style="color:#172b3b">Ventas al Día!</h2>
+    <p>Inicia sesión para sincronizar tus dispositivos.</p>
+    <label>Correo electrónico</label>
+    <input id="fbEmail" type="email" autocomplete="username" placeholder="Tu correo">
+    <label>Contraseña</label>
+    <input id="fbPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña">
+    <button id="fbLoginButton" class="primary" style="width:100%;margin-top:18px">Iniciar sesión</button>
+    <p id="fbMessage" style="font-size:13px;color:#c24141"></p>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {
+  getAuth,
+  setPersistence,
+  browserLocalPersistence,
+  signInWithEmailAndPassword,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB01IhNDuTsqsRbozcl9YPE_iO0eLJmMus",
+  authDomain: "ventas-al-dia-bf751.firebaseapp.com",
+  projectId: "ventas-al-dia-bf751",
+  storageBucket: "ventas-al-dia-bf751.firebasestorage.app",
+  messagingSenderId: "1039447484634",
+  appId: "1:103944748463:web:e3d4472f5d4f3f54a11de3",
+  measurementId: "G-CBYD8KQ65C"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const firestore = getFirestore(app);
+const KEY = "ventasAlDia_v1";
+
+const login = document.getElementById("firebaseLogin");
+const message = document.getElementById("fbMessage");
+const loginButton = document.getElementById("fbLoginButton");
+let syncing = false;
+let lastSynced = "";
+
+function localData() {
+  return JSON.parse(localStorage.getItem(KEY) || '{"products":[],"sales":[]}');
+}
+
+function status(text) {
+  const el = document.getElementById("connection");
+  if (el) el.textContent = text;
+}
+
+loginButton.onclick = async () => {
+  message.textContent = "";
+  loginButton.disabled = true;
+  try {
+    await signInWithEmailAndPassword(
+      auth,
+      document.getElementById("fbEmail").value.trim(),
+      document.getElementById("fbPassword").value
+    );
+  } catch (error) {
+    message.textContent = "No se pudo iniciar sesión. Revisa tu correo y contraseña.";
+  } finally {
+    loginButton.disabled = false;
+  }
+};
+
+setPersistence(auth, browserLocalPersistence).then(() => {
+  onAuthStateChanged(auth, async user => {
+    if (!user) {
+      login.style.display = "flex";
+      status("● Inicia sesión");
+      return;
+    }
+
+    login.style.display = "none";
+    status("● Conectando con la nube...");
+
+    const ref = doc(firestore, "users", user.uid, "appData", "main");
+
+    try {
+      const saved = await getDoc(ref);
+
+      if (saved.exists()) {
+        const cloud = saved.data().data;
+        localStorage.setItem(KEY, JSON.stringify(cloud));
+      } else {
+        await setDoc(ref, { data: localData(), updatedAt: Date.now() });
+      }
+
+      lastSynced = localStorage.getItem(KEY) || "";
+      status("● Sincronizando");
+
+      onSnapshot(ref, snapshot => {
+        if (!snapshot.exists()) return;
+        const cloud = JSON.stringify(snapshot.data().data);
+        const current = localStorage.getItem(KEY) || "";
+
+        if (cloud !== current && current === lastSynced) {
+          localStorage.setItem(KEY, cloud);
+          lastSynced = cloud;
+          location.reload();
+        }
+      });
+
+      setInterval(async () => {
+        if (syncing || !navigator.onLine) return;
+        const current = localStorage.getItem(KEY) || "";
+        if (current === lastSynced) return;
+
+        syncing = true;
+        try {
+          await setDoc(ref, {
+            data: JSON.parse(current),
+            updatedAt: Date.now()
+          });
+          lastSynced = current;
+          status("● Datos sincronizados");
+        } catch (error) {
+          status("● Error al sincronizar");
+        } finally {
+          syncing = false;
+        }
+      }, 2000);
+
+    } catch (error) {
+      status("● Error de conexión");
+      alert("No se pudo conectar con Firebase. Revisa tu conexión a internet.");
+    }
+  });
+}).catch(error => {
+  message.textContent = "Error al configurar Firebase.";
+  login.style.display = "flex";
+});
+</script>
 </body></html>
