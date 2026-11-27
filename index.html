@@ -116,7 +116,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
 
 <script>
 const KEY='ventasAlDia_v1';
-let db=loadDB(), cart=[];
+let window.setPOSData(JSON.parse(localStorage.getItem(KEY) || '{"products":[],"sales":[]}')); cart=[];
+window.getPOSData = () => db;
+window.setPOSData = data => { db = data; persist(); renderAll(); };
 function loadDB(){try{return JSON.parse(localStorage.getItem(KEY))||{products:[],sales:[]}}catch(e){return {products:[],sales:[]}}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
 function money(n){return '$'+Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}
