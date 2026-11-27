@@ -262,8 +262,7 @@ setPersistence(auth, browserLocalPersistence).then(() => {
       }
 
       lastSynced = localStorage.getItem(KEY) || "";
-db = loadDB();
-renderAll();
+window.setPOSData(JSON.parse(localStorage.getItem(KEY) || '{"products":[],"sales":[]}'));
       onSnapshot(ref, snapshot => {
         if (!snapshot.exists()) return;
         const cloud = JSON.stringify(snapshot.data().data);
