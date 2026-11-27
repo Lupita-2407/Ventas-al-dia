@@ -260,8 +260,8 @@ setPersistence(auth, browserLocalPersistence).then(() => {
       }
 
       lastSynced = localStorage.getItem(KEY) || "";
-      status("● Sincronizando");
-
+db = loadDB();
+renderAll();
       onSnapshot(ref, snapshot => {
         if (!snapshot.exists()) return;
         const cloud = JSON.stringify(snapshot.data().data);
