@@ -160,7 +160,7 @@ connection();renderAll();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
 
-<div id="firebaseLogin" style="display:none;position:fixed;inset:0;background:#f4f6f8;z-index:9999;align-items:center;justify-content:center;padding:20px;font-family:system-ui">
+<div id="firebaseLogin" style="display:flex;position:fixed;inset:0;background:#f4f6f8;z-index:9999;align-items:center;justify-content:center;padding:20px;font-family:system-ui">
   <div style="background:white;padding:25px;border-radius:18px;width:100%;max-width:380px">
     <h2 style="color:#172b3b">Ventas al Día!</h2>
     <p>Inicia sesión para sincronizar tus dispositivos.</p>
