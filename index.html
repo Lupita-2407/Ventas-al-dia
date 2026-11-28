@@ -46,7 +46,12 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
 <body>
 <header><div class="brand"><div class="logo">V</div><div><h1>Ventas al Día!</h1><small>PUNTO DE VENTA</small></div></div><div class="offline" id="connection">● Comprobando conexión</div></header>
 <nav>
-<button class="active" data-tab="inicio">Inicio</button><button data-tab="ventas">Ventas</button><button data-tab="inventario">Inventario</button><button data-tab="reportes">Reportes</button>
+<button class="active" data-tab="inicio">Inicio</button>
+<button data-tab="ventas">Ventas</button>
+<button data-tab="inventario">Inventario</button>
+<button data-tab="reportes">Reportes</button>
+<button data-tab="gastos">Gastos</button>
+<button data-tab="corte">Corte de caja</button>
 </nav>
 <main>
 <section id="inicio">
@@ -118,16 +123,34 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
 const KEY='ventasAlDia_v1';
 let db = loadDB(), cart = [];
 window.getPOSData = () => db;
-window.setPOSData = data => { db = data; persist(); renderAll(); };
+window.setPOSData = data => {
+db = {
+...data,
+products:Array.isArray(data.products)?data.products:[],
+sales:Array.isArray(data.sales)?data.sales:[],
+expenses:Array.isArray(data.expenses)?data.expenses:[],
+cuts:Array.isArray(data.cuts)?data.cuts:[]
+};
+persist();
+renderAll();
+};
 function loadDB(){try{return JSON.parse(localStorage.getItem(KEY))||{products:[],sales:[]}}catch(e){return {products:[],sales:[]}}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
 function money(n){return '$'+Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showTab(tab){document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!==tab));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='ventas')renderProductPicker();if(tab==='inventario')renderInventory();if(tab==='reportes')renderReports();window.scrollTo(0,0)}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
-function renderAll(){renderHome();renderInventory();renderProductPicker();renderCart();renderReports()}
+function renderAll(){
+renderHome();
+renderInventory();
+renderProductPicker();
+renderCart();
+renderReports();
+renderExpenses();
+renderCashCut();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(va
 function todaySales(){let d=new Date().toLocaleDateString('en-CA');return db.sales.filter(s=>new Date(s.date).toLocaleDateString('en-CA')===d)}
-function renderHome(){let ss=todaySales();$('mSales').textContent=money(ss.reduce((a,s)=>a+s.total,0));$('mProfit').textContent=money(ss.reduce((a,s)=>a+s.profit,0));$('mProducts').textContent=db.products.length;$('mStock').textContent=db.products.reduce((a,p)=>a+Number(p.stock),0)}
+function renderHome(){let ss=todaySales();$('mSales').textContent=money(ss.reduce((a,s)=>a+s.total,0));$('mProfit').textContent=money(ss.reduce((a,s)=>a+s.profit,0)-db.expenses.filter(e=>dateKey(e.date)===todayKey()).reduce((a,e)=>a+Number(e.amount||0),0));$('mProducts').textContent=db.products.length;$('mStock').textContent=db.products.reduce((a,p)=>a+Number(p.stock),0)}
 function $(id){return document.getElementById(id)}
 function renderProductPicker(){let q=($('saleSearch')?.value||'').toLowerCase();let ps=db.products.filter(p=>(p.name+' '+p.barcode+' '+p.category).toLowerCase().includes(q)&&p.stock>0);$('productPicker').innerHTML=ps.length?ps.map(p=>`<button class="product" onclick="addToCart('${p.id}')"><strong>${esc(p.name)}</strong><small>${esc(p.category)} · ${esc(p.barcode||'Sin código')}</small><div class="row" style="margin-top:8px"><b>${money(p.price)}</b><small>${p.stock} disponibles</small></div></button>`).join(''):'<div class="empty">No hay productos disponibles. Registra productos en Inventario.</div>'}
 function addToCart(id){let p=db.products.find(x=>x.id===id);if(!p||p.stock<1)return;let line=cart.find(x=>x.id===id);if(line){if(line.qty>=p.stock)return alert('No hay más existencia disponible.');line.qty++}else cart.push({id,qty:1});renderCart()}
@@ -150,8 +173,122 @@ function saveProduct(){let id=$('editId').value,name=$('pName').value.trim(),bar
 function renderInventory(){let q=($('inventorySearch')?.value||'').toLowerCase(),ps=db.products.filter(p=>(p.name+' '+p.barcode+' '+p.category).toLowerCase().includes(q));$('inventoryRows').innerHTML=ps.length?ps.map(p=>`<tr><td><b>${esc(p.name)}</b><br><small>${esc(p.category)}</small></td><td>${esc(p.barcode||'—')}</td><td>${money(p.cost)}</td><td>${money(p.price)}</td><td><span class="pill">${p.stock}</span></td><td><button class="secondary" onclick="editProduct('${p.id}')">Editar</button> <button class="danger" onclick="deleteProduct('${p.id}')">Eliminar</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Todavía no tienes productos registrados.</td></tr>'}
 function editProduct(id){let p=db.products.find(x=>x.id===id);if(p)openProductForm(p)}
 function deleteProduct(id){if(!confirm('¿Eliminar este producto? Las ventas anteriores se conservan.'))return;db.products=db.products.filter(p=>p.id!==id);cart=cart.filter(x=>x.id!==id);persist()}
-function renderReports(){let total=db.sales.reduce((a,s)=>a+s.total,0),cost=db.sales.reduce((a,s)=>a+s.items.reduce((b,i)=>b+i.cost*i.qty,0),0);$('rSales').textContent=money(total);$('rCost').textContent=money(cost);$('rProfit').textContent=money(total-cost);$('rCount').textContent=db.sales.length;$('salesRows').innerHTML=db.sales.length?db.sales.map(s=>`<tr><td>${new Date(s.date).toLocaleString('es-MX')}</td><td>${s.items.reduce((a,i)=>a+i.qty,0)}</td><td>${esc(s.payment)}</td><td>${money(s.total)}</td><td>${money(s.profit)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">Todavía no hay ventas.</td></tr>'}
-function exportCSV(){let rows=[['Fecha','Productos','Pago','Total','Ganancia'],...db.sales.map(s=>[new Date(s.date).toLocaleString('es-MX'),s.items.map(i=>i.name+' x'+i.qty).join(' | '),s.payment,s.total,s.profit])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');download('reporte-ventas.csv','text/csv;charset=utf-8', '\ufeff'+csv)}
+function renderReports(){
+let total=db.sales.reduce((a,s)=>a+s.total,0);
+let cost=db.sales.reduce((a,s)=>a+s.items.reduce((b,i)=>b+i.cost*i.qty,0),0);
+let expenses=db.expenses.reduce((a,e)=>a+Number(e.amount||0),0);
+$('rSales').textContent=money(total);
+$('rCost').textContent=money(cost);
+$('rProfit').textContent=money(total-cost-expenses);
+$('rCount').textContent=db.sales.length;
+$('salesRows').innerHTML=db.sales.length?db.sales.map(s=>`<tr><td>${new Date(s.date).toLocaleString('es-MX')}</td><td>${s.items.reduce((a,i)=>a+i.qty,0)}</td><td>${esc(s.payment)}</td><td>${money(s.total)}</td><td>${money(s.profit)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">Todavía no hay ventas.</td></tr>';
+}
+function dateKey(value){
+if(typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value))return value;
+const d=new Date(value);
+return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function todayKey(){
+return dateKey(new Date());
+}
+
+function addExpense(){
+const concept=$('expenseConcept').value.trim();
+const category=$('expenseCategory').value;
+const amount=Number($('expenseAmount').value);
+const date=$('expenseDate').value;
+const payment=$('expensePayment').value;
+
+if(!concept || !Number.isFinite(amount) || amount<=0 || !date){
+alert('Completa el concepto, importe y fecha del gasto.');
+return;
+}
+
+db.expenses.push({
+id:crypto.randomUUID(),
+concept,category,amount,date,payment
+});
+
+$('expenseConcept').value='';
+$('expenseAmount').value='';
+persist();
+alert('Gasto guardado correctamente.');
+}
+
+function renderExpenses(){
+const rows=$('expenseRows');
+if(!rows)return;
+
+const expenses=[...db.expenses].sort((a,b)=>dateKey(b.date).localeCompare(dateKey(a.date)));
+
+rows.innerHTML=expenses.length?expenses.map(e=>`
+<tr>
+<td>${esc(e.date)}</td>
+<td>${esc(e.concept)}</td>
+<td>${esc(e.category)}</td>
+<td>${esc(e.payment)}</td>
+<td>${money(e.amount)}</td>
+</tr>`).join(''):'<tr><td colspan="5" class="empty">Todavía no hay gastos.</td></tr>';
+
+if($('expenseDate') && !$('expenseDate').value)$('expenseDate').value=todayKey();
+}
+
+function renderCashCut(){
+const dateInput=$('cutDate');
+if(!dateInput)return;
+if(!dateInput.value)dateInput.value=todayKey();
+
+const date=dateInput.value;
+const sales=db.sales.filter(s=>dateKey(s.date)===date);
+const expenses=db.expenses.filter(e=>dateKey(e.date)===date);
+
+const cash=sales.filter(s=>s.payment==='Efectivo').reduce((a,s)=>a+Number(s.total||0),0);
+const other=sales.filter(s=>s.payment!=='Efectivo').reduce((a,s)=>a+Number(s.total||0),0);
+const cashExpenses=expenses.filter(e=>e.payment==='Efectivo').reduce((a,e)=>a+Number(e.amount||0),0);
+const allExpenses=expenses.reduce((a,e)=>a+Number(e.amount||0),0);
+const profit=sales.reduce((a,s)=>a+Number(s.profit||0),0)-allExpenses;
+
+$('cutCash').textContent=money(cash);
+$('cutOther').textContent=money(other);
+$('cutExpenses').textContent=money(cashExpenses);
+$('cutExpected').textContent=money(cash-cashExpenses);
+$('cutProfit').textContent=money(profit);
+
+const rows=$('cutRows');
+if(rows){
+const cuts=[...db.cuts].sort((a,b)=>b.date.localeCompare(a.date));
+rows.innerHTML=cuts.length?cuts.map(c=>`
+<tr>
+<td>${esc(c.date)}</td>
+<td>${money(c.cash)}</td>
+<td>${money(c.other)}</td>
+<td>${money(c.expenses)}</td>
+<td>${money(c.profit)}</td>
+</tr>`).join(''):'<tr><td colspan="5" class="empty">Todavía no hay cortes.</td></tr>';
+}
+}
+
+function saveCashCut(){
+const date=$('cutDate').value;
+if(!date){
+alert('Selecciona la fecha del corte.');
+return;
+}
+
+const sales=db.sales.filter(s=>dateKey(s.date)===date);
+const expenses=db.expenses.filter(e=>dateKey(e.date)===date);
+
+const cash=sales.filter(s=>s.payment==='Efectivo').reduce((a,s)=>a+Number(s.total||0),0);
+const other=sales.filter(s=>s.payment!=='Efectivo').reduce((a,s)=>a+Number(s.total||0),0);
+const cashExpenses=expenses.filter(e=>e.payment==='Efectivo').reduce((a,e)=>a+Number(e.amount||0),0);
+const allExpenses=expenses.reduce((a,e)=>a+Number(e.amount||0),0);
+const profit=sales.reduce((a,s)=>a+Number(s.profit||0),0)-allExpenses;
+
+db.cuts.push({date,cash,other,expenses:cashExpenses,profit});
+persist();
+alert('Corte de caja guardado.');
+}
 function backupData(){download('respaldo-ventas-al-dia.json','application/json',JSON.stringify(db,null,2))}
 function download(name,type,content){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
 function importBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.products)||!Array.isArray(x.sales))throw 0;if(confirm('Esto reemplazará los datos actuales de este dispositivo. ¿Continuar?')){db=x;persist();alert('Respaldo importado.')}}catch(err){alert('El archivo no parece ser un respaldo válido.')}};r.readAsText(f);e.target.value=''}
