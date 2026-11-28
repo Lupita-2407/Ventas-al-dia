@@ -383,7 +383,9 @@ const profit=sales.reduce((a,s)=>a+Number(s.profit||0),0)-allExpenses;
 
 $('cutCash').textContent=money(cash);
 $('cutOther').textContent=money(other);
-$('cutExpenses').textContent=money(cashExpenses);
+if($('cutExpected')){
+  $('cutExpected').textContent=money(cash-cashExpenses);
+}
 $('cutExpected').textContent=money(cash-cashExpenses);
 $('cutProfit').textContent=money(profit);
 
