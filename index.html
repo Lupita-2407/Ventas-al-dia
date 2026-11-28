@@ -322,7 +322,7 @@ barcodeReader=new ZXing.BrowserMultiFormatReader(hints);
   video,
   (result)=>{
     if(!result)return;
-
+alert('Código detectado: '+result.getText());
     const code=result.getText();
     stopBarcodeScanner();
 
