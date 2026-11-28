@@ -148,7 +148,7 @@ renderReports();
 renderExpenses();
 renderCashCut();
 }
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(va
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 function todaySales(){let d=new Date().toLocaleDateString('en-CA');return db.sales.filter(s=>new Date(s.date).toLocaleDateString('en-CA')===d)}
 function renderHome(){let ss=todaySales();$('mSales').textContent=money(ss.reduce((a,s)=>a+s.total,0));$('mProfit').textContent=money(ss.reduce((a,s)=>a+s.profit,0)-db.expenses.filter(e=>dateKey(e.date)===todayKey()).reduce((a,e)=>a+Number(e.amount||0),0));$('mProducts').textContent=db.products.length;$('mStock').textContent=db.products.reduce((a,p)=>a+Number(p.stock),0)}
 function $(id){return document.getElementById(id)}
