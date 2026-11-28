@@ -238,25 +238,20 @@ function loadDB(){try{return JSON.parse(localStorage.getItem(KEY))||{products:[]
 function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
 function money(n){return '$'+Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-
 function showTab(tab){
   document.querySelectorAll('main section').forEach(s=>{
     s.classList.toggle('hidden',s.id!==tab);
   });
-
   document.querySelectorAll('nav button').forEach(b=>{
     b.classList.toggle('active',b.dataset.tab===tab);
   });
-
   if(tab==='ventas')renderProductPicker();
   if(tab==='inventario')renderInventory();
   if(tab==='reportes')renderReports();
   if(tab==='gastos')renderExpenses();
   if(tab==='corte')renderCashCut();
-
   window.scrollTo(0,0);
 }
-
 function renderAll(){
 renderHome();
 renderInventory();
