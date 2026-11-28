@@ -309,29 +309,37 @@ hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
 
 barcodeReader=new ZXing.BrowserMultiFormatReader(hints);
 
-    await barcodeReader.decodeFromVideoDevice(
-      undefined,
-      video,
-      (result)=>{
-        if(!result)return;
+    await barcodeReader.decodeFromConstraints(
+  {
+    audio:false,
+    video:{
+      facingMode:{ideal:'environment'},
+      width:{ideal:1920},
+      height:{ideal:1080},
+      focusMode:{ideal:'continuous'}
+    }
+  },
+  video,
+  (result)=>{
+    if(!result)return;
 
-        const code=result.getText();
-        stopBarcodeScanner();
+    const code=result.getText();
+    stopBarcodeScanner();
 
-        $('saleSearch').value=code;
+    $('saleSearch').value=code;
 
-        const product=db.products.find(
-          p=>String(p.barcode||'').trim()===code.trim()&&p.stock>0
-        );
-
-        if(product){
-          addToCart(product.id);
-        }else{
-          renderProductPicker();
-          alert('Código leído, pero no se encontró el producto o no tiene existencia.');
-        }
-      }
+    const product=db.products.find(
+      p=>String(p.barcode||'').trim()===code.trim()&&p.stock>0
     );
+
+    if(product){
+      addToCart(product.id);
+    }else{
+      renderProductPicker();
+      alert('Código leído, pero no se encontró un producto con existencia.');
+    }
+  }
+);
 
   }catch(e){
     stopBarcodeScanner();
