@@ -255,6 +255,80 @@ function loadDB(){
 }
 
 function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+let barcodeStream=null;
+
+async function scanCamera(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    alert('Tu navegador no permite abrir la cámara. Abre la aplicación desde Safari con conexión HTTPS.');
+    return;
+  }
+
+  if(!('BarcodeDetector' in window)){
+    alert('Tu navegador no tiene lector de códigos integrado. Usaremos otra opción compatible.');
+    return;
+  }
+
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:'environment'}
+    });
+
+    barcodeStream=stream;
+
+    const video=document.createElement('video');
+    video.setAttribute('playsinline','');
+    video.srcObject=stream;
+    await video.play();
+
+    const detector=new BarcodeDetector();
+
+    const box=document.createElement('div');
+    box.id='barcodeScanner';
+    box.style='position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:15px';
+
+    const close=document.createElement('button');
+    close.textContent='Cerrar cámara';
+    close.onclick=()=>stopBarcodeScanner();
+
+    video.style='width:100%;max-width:500px;border-radius:12px';
+
+    box.append(video,close);
+    document.body.append(box);
+
+    async function detect(){
+      if(!barcodeStream)return;
+      try{
+        const codes=await detector.detect(video);
+        if(codes.length){
+          $('saleSearch').value=codes[0].rawValue;
+          stopBarcodeScanner();
+          const product=db.products.find(p=>p.barcode===codes[0].rawValue&&p.stock>0);
+          if(product)addToCart(product.id);
+          else{
+            renderProductPicker();
+            alert('Código leído, pero no se encontró un producto con existencia.');
+          }
+          return;
+        }
+      }catch(e){}
+      if(barcodeStream)requestAnimationFrame(detect);
+    }
+
+    requestAnimationFrame(detect);
+
+  }catch(e){
+    stopBarcodeScanner();
+    alert('No se pudo abrir la cámara. Revisa los permisos de Safari.');
+  }
+}
+
+function stopBarcodeScanner(){
+  if(barcodeStream){
+    barcodeStream.getTracks().forEach(track=>track.stop());
+    barcodeStream=null;
+  }
+  document.getElementById('barcodeScanner')?.remove();
+}
 function money(n){return '$'+Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showTab(tab){
