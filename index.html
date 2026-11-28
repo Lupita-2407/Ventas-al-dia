@@ -16,7 +16,17 @@
 header{background:var(--navy);color:white;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}
 .brand{display:flex;align-items:center;gap:11px}.logo{background:var(--lime);color:var(--navy);width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;font-weight:800}.brand h1{font-size:19px;margin:0}.brand small{color:var(--lime);letter-spacing:1px;font-size:10px}
 header .offline{font-size:11px;color:#dce7ee;border:1px solid #587080;border-radius:20px;padding:6px 9px}
-nav{display:flex;gap:7px;padding:10px 14px;background:white;border-bottom:1px solid var(--line);overflow:auto;position:sticky;top:78px;z-index:4}
+nav{
+display:flex;
+flex-wrap:wrap;
+gap:7px;
+padding:10px 14px;
+background:white;
+border-bottom:1px solid var(--line);
+position:sticky;
+top:78px;
+z-index:4;
+}
 nav button{border:0;background:transparent;color:var(--muted);padding:10px 13px;border-radius:10px;white-space:nowrap;font-weight:650}
 nav button.active{background:var(--navy);color:white}
 main{max-width:1150px;margin:0 auto;padding:20px 16px 50px}
