@@ -234,7 +234,26 @@ cuts:Array.isArray(data.cuts)?data.cuts:[]
 persist();
 renderAll();
 };
-function loadDB(){try{return JSON.parse(localStorage.getItem(KEY))||{products:[],sales:[]}}catch(e){return {products:[],sales:[]}}}
+
+function loadDB(){
+  try{
+    const data=JSON.parse(localStorage.getItem(KEY))||{};
+    return {
+      products:Array.isArray(data.products)?data.products:[],
+      sales:Array.isArray(data.sales)?data.sales:[],
+      expenses:Array.isArray(data.expenses)?data.expenses:[],
+      cuts:Array.isArray(data.cuts)?data.cuts:[]
+    };
+  }catch(e){
+    return {
+      products:[],
+      sales:[],
+      expenses:[],
+      cuts:[]
+    };
+  }
+}
+
 function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
 function money(n){return '$'+Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
