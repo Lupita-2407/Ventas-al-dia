@@ -513,7 +513,57 @@ alert('Corte de caja guardado.');
 function backupData(){download('respaldo-ventas-al-dia.json','application/json',JSON.stringify(db,null,2))}
 function download(name,type,content){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
 function importBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.products)||!Array.isArray(x.sales))throw 0;if(confirm('Esto reemplazará los datos actuales de este dispositivo. ¿Continuar?')){db=x;persist();alert('Respaldo importado.')}}catch(err){alert('El archivo no parece ser un respaldo válido.')}};r.readAsText(f);e.target.value=''}
-async function scanCamera(){if(!('BarcodeDetector'in window)||!navigator.mediaDevices?.getUserMedia)return alert('El escaneo con cámara no está disponible en este navegador. Puedes usar un lector USB/Bluetooth o escribir el código en el buscador.');try{let stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),video=document.createElement('video');video.srcObject=stream;await video.play();let detector=new BarcodeDetector();let overlay=document.createElement('div');overlay.style='position:fixed;inset:0;background:#000e;z-index:20;display:grid;place-items:center;padding:20px';overlay.innerHTML='<div style="background:white;padding:15px;border-radius:14px;color:#172b3b;text-align:center"><p>Apunta al código de barras</p><video style="width:min(80vw,420px);border-radius:8px" autoplay playsinline></video><button class="primary" style="margin-top:12px">Cancelar</button></div>';let v=overlay.querySelector('video');v.srcObject=stream;document.body.append(overlay);overlay.querySelector('button').onclick=()=>{stream.getTracks().forEach(t=>t.stop());overlay.remove()};let timer=setInterval(async()=>{try{let codes=await detector.detect(v);if(codes.length){$('saleSearch').value=codes[0].rawValue;renderProductPicker();clearInterval(timer);stream.getTracks().forEach(t=>t.stop());overlay.remove()}}catch(e){}},400)}catch(e){alert('No se pudo abrir la cámara. Revisa los permisos del navegador.')}}
+async function scanCamera(){
+  try{
+    await loadZXing();
+
+    const video=document.createElement('video');
+    video.setAttribute('playsinline','');
+
+    video.style='width:100%;max-width:500px;border-radius:12px';
+
+    const overlay=document.createElement('div');
+    overlay.id='barcodeScanner';
+    overlay.style='position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:15px;gap:15px';
+
+    const close=document.createElement('button');
+    close.textContent='Cerrar cámara';
+    close.onclick=stopBarcodeScanner;
+
+    overlay.append(video,close);
+    document.body.appendChild(overlay);
+
+    barcodeReader=new ZXing.BrowserMultiFormatReader();
+
+    await barcodeReader.decodeFromVideoDevice(
+      undefined,
+      video,
+      (result)=>{
+        if(!result)return;
+
+        const code=result.getText();
+        stopBarcodeScanner();
+
+        $('saleSearch').value=code;
+
+        const product=db.products.find(
+          p=>String(p.barcode||'').trim()===code.trim()&&p.stock>0
+        );
+
+        if(product){
+          addToCart(product.id);
+        }else{
+          renderProductPicker();
+          alert('Código leído, pero no se encontró el producto o no tiene existencia.');
+        }
+      }
+    );
+
+  }catch(e){
+    stopBarcodeScanner();
+    alert('No se pudo iniciar el lector. Revisa los permisos de cámara y tu conexión.');
+  }
+}
 function connection(){ $('connection').textContent=navigator.onLine?'● En línea':'● Sin internet';$('connection').style.color=navigator.onLine?'#d9f36a':'#ffd0a8'}
 window.addEventListener('online',connection);window.addEventListener('offline',connection);
 connection();renderAll();
