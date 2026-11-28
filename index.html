@@ -417,9 +417,17 @@ const cashExpenses=expenses.filter(e=>e.payment==='Efectivo').reduce((a,e)=>a+Nu
 const allExpenses=expenses.reduce((a,e)=>a+Number(e.amount||0),0);
 const profit=sales.reduce((a,s)=>a+Number(s.profit||0),0)-allExpenses;
 
-db.cuts.push({date,cash,other,expenses:cashExpenses,profit});
+db.cuts.push({
+  date,
+  cash,
+  other,
+  expenses:cashExpenses,
+  profit
+});
+
 persist();
 renderCashCut();
+
 alert('Corte de caja guardado.');
 }
 
