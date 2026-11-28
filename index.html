@@ -402,6 +402,8 @@ db.cuts.push({date,cash,other,expenses:cashExpenses,profit});
 persist();
 renderCashCut();
 alert('Corte de caja guardado.');
+}
+
 function backupData(){download('respaldo-ventas-al-dia.json','application/json',JSON.stringify(db,null,2))}
 function download(name,type,content){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
 function importBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.products)||!Array.isArray(x.sales))throw 0;if(confirm('Esto reemplazará los datos actuales de este dispositivo. ¿Continuar?')){db=x;persist();alert('Respaldo importado.')}}catch(err){alert('El archivo no parece ser un respaldo válido.')}};r.readAsText(f);e.target.value=''}
