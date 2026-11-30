@@ -441,10 +441,11 @@ function printTicket(s){
       <div>¡Vuelve pronto!</div>
     </center>
   `;
-  $('ticket').classList.remove('hidden');
+ $('ticket').classList.remove('hidden');
+setTimeout(()=>{
   window.print();
   $('ticket').classList.add('hidden');
-}
+},500);
 
 function openProductForm(p){$('productFormCard').style.display='block';$('formTitle').textContent=p?'Editar producto':'Agregar producto';if(p){$('editId').value=p.id;$('pName').value=p.name;$('pCategory').value=p.category;$('pBarcode').value=p.barcode;$('pCost').value=p.cost;$('pPrice').value=p.price;$('pStock').value=p.stock}else resetProductForm();$('productFormCard').scrollIntoView({behavior:'smooth'})}
 function closeProductForm(){$('productFormCard').style.display='none'}
