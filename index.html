@@ -390,7 +390,7 @@ function updateChange(){let c=Number($('received').value||0)-cartTotal();$('chan
 function finishSale(){if(!cart.length)return alert('Agrega al menos un producto.');let total=cartTotal(),method=$('payment').value,received=Number($('received').value||0);if(method==='Efectivo'&&received<total)return alert('El efectivo recibido no alcanza para cubrir el total.');let items=[];for(let x of cart){let p=db.products.find(y=>y.id===x.id);if(!p||p.stock<x.qty)return alert('La existencia cambió. Revisa el carrito.');items.push({id:p.id,name:p.name,qty:x.qty,price:p.price,cost:p.cost,subtotal:p.price*x.qty})}
 items.forEach(i=>{let p=db.products.find(y=>y.id===i.id);if(p)p.stock-=i.qty});
 let sale={ticketNumber:db.sales.reduce((max,x)=>Math.max(max,Number(x.ticketNumber)||0),0)+1,id:Date.now().toString(),date:new Date().toISOString(),items,total,profit:items.reduce((a,i)=>a+(i.price-i.cost)*i.qty,0),payment:method,received:method==='Efectivo'?received:total,change:method==='Efectivo'?received-total:0};
-db.sales.unshift(sale);persist();cart=[];$('received').value='';renderCart();printTicket(sale);alert('¡Venta guardada correctamente!')}
+db.sales.unshift(sale);persist();cart=[];$('received').value='';renderCart();alert('¡Venta guardada correctamente!');printTicket(sale)}
 
 
 function printTicket(s){
@@ -441,11 +441,9 @@ function printTicket(s){
       <div>¡Vuelve pronto!</div>
     </center>
   `;
- $('ticket').classList.remove('hidden');
-setTimeout(()=>{
-  window.print();
-  $('ticket').classList.add('hidden');
-},500);
+$('ticket').classList.remove('hidden');
+window.print();
+$('ticket').classList.add('hidden');
 
 function openProductForm(p){$('productFormCard').style.display='block';$('formTitle').textContent=p?'Editar producto':'Agregar producto';if(p){$('editId').value=p.id;$('pName').value=p.name;$('pCategory').value=p.category;$('pBarcode').value=p.barcode;$('pCost').value=p.cost;$('pPrice').value=p.price;$('pStock').value=p.stock}else resetProductForm();$('productFormCard').scrollIntoView({behavior:'smooth'})}
 function closeProductForm(){$('productFormCard').style.display='none'}
