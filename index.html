@@ -389,9 +389,51 @@ $('received').addEventListener('input',updateChange);$('payment').addEventListen
 function updateChange(){let c=Number($('received').value||0)-cartTotal();$('change').textContent=money(Math.max(0,c))}
 function finishSale(){if(!cart.length)return alert('Agrega al menos un producto.');let total=cartTotal(),method=$('payment').value,received=Number($('received').value||0);if(method==='Efectivo'&&received<total)return alert('El efectivo recibido no alcanza para cubrir el total.');let items=[];for(let x of cart){let p=db.products.find(y=>y.id===x.id);if(!p||p.stock<x.qty)return alert('La existencia cambió. Revisa el carrito.');items.push({id:p.id,name:p.name,qty:x.qty,price:p.price,cost:p.cost,subtotal:p.price*x.qty})}
 items.forEach(i=>{let p=db.products.find(y=>y.id===i.id);if(p)p.stock-=i.qty});
-let sale={id:Date.now().toString(),date:new Date().toISOString(),items,total,profit:items.reduce((a,i)=>a+(i.price-i.cost)*i.qty,0),payment:method,received:method==='Efectivo'?received:total,change:method==='Efectivo'?received-total:0};
+let sale={ticketNumber:db.sales.reduce((max,x)=>Math.max(max,Number(x.ticketNumber)||0),0)+1,id:Date.now().toString(),date:new Date().toISOString(),items,total,profit:items.reduce((a,i)=>a+(i.price-i.cost)*i.qty,0),payment:method,received:method==='Efectivo'?received:total,change:method==='Efectivo'?received-total:0};items.reduce((a,i)=>a+(i.price-i.cost)*i.qty,0),payment:method,received:method==='Efectivo'?received:total,change:method==='Efectivo'?received-total:0};
 db.sales.unshift(sale);persist();cart=[];$('received').value='';renderCart();printTicket(sale);alert('¡Venta guardada correctamente!')}
-function printTicket(s){$('ticket').innerHTML=`<center><h2>Ventas al Día!</h2><div>Comprobante de venta</div><div>${new Date(s.date).toLocaleString('es-MX')}</div></center><hr>${s.items.map(i=>`<div>${esc(i.name)}<br>${i.qty} x ${money(i.price)} <span style="float:right">${money(i.subtotal)}</span></div><br>`).join('')}<hr><b>TOTAL: <span style="float:right">${money(s.total)}</span></b><p>Pago: ${esc(s.payment)}<br>Recibido: ${money(s.received)}<br>Cambio: ${money(s.change)}</p><center>¡Gracias por tu compra!</center>`;$('ticket').classList.remove('hidden');window.print();$('ticket').classList.add('hidden')}
+
+function printTicket(s){
+  $('ticket').innerHTML=`
+    <center>
+      <h2 style="margin:0;font-size:22px">A·N</h2>
+      <h2 style="margin:2px 0">A·N beauty shop</h2>
+      <div>BÁSICOS Y TENDENCIA</div>
+      <hr>
+      <div>◉ WhatsApp: 436 104 4333</div>
+      <hr>
+      <b>COMPROBANTE DE VENTA</b>
+      <div>Ticket: ${s.ticketNumber || 'Pendiente'}</div>
+      <div>${new Date(s.date).toLocaleString('es-MX')}</div>
+    </center>
+    <hr>
+    <b>PRODUCTOS</b>
+    ${s.items.map(i=>`
+      <div style="margin-top:8px">
+        ${esc(i.name)}<br>
+        ${i.qty} x ${money(i.price)}
+        <span style="float:right">${money(i.subtotal)}</span>
+      </div>
+    `).join('')}
+    <hr>
+    <div>Subtotal: <span style="float:right">${money(s.total)}</span></div>
+    <h2 style="text-align:right">TOTAL: ${money(s.total)}</h2>
+    <hr>
+    <b>FORMA DE PAGO</b>
+    <div>${esc(s.payment)}</div>
+    <div>Recibido: <span style="float:right">${money(s.received)}</span></div>
+    <div>Cambio: <span style="float:right">${money(s.change)}</span></div>
+    <hr>
+    <center>
+      <b>¡GRACIAS POR TU COMPRA!</b>
+      <p>A·N beauty shop</p>
+      <div>¡Vuelve pronto!</div>
+    </center>
+  `;
+  $('ticket').classList.remove('hidden');
+  window.print();
+  $('ticket').classList.add('hidden');
+}
+
 function openProductForm(p){$('productFormCard').style.display='block';$('formTitle').textContent=p?'Editar producto':'Agregar producto';if(p){$('editId').value=p.id;$('pName').value=p.name;$('pCategory').value=p.category;$('pBarcode').value=p.barcode;$('pCost').value=p.cost;$('pPrice').value=p.price;$('pStock').value=p.stock}else resetProductForm();$('productFormCard').scrollIntoView({behavior:'smooth'})}
 function closeProductForm(){$('productFormCard').style.display='none'}
 function resetProductForm(){['editId','pName','pBarcode','pCost','pPrice','pStock'].forEach(id=>$(id).value='');$('pCategory').value='Ropa'}
