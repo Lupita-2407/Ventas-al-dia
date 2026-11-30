@@ -417,6 +417,7 @@ function printTicket(s){
         </div>
       </div>
     `).join('')}
+  
     <hr>
     <div style="display:flex;justify-content:space-between">
       Subtotal:
@@ -444,7 +445,12 @@ function printTicket(s){
 $('ticket').classList.remove('hidden');
 window.print();
 $('ticket').classList.add('hidden');
-
+}
+function reprintTicket(id){
+  let sale=db.sales.find(s=>s.id===id);
+  if(!sale)return alert('No se encontró la venta.');
+  printTicket(sale);
+}
 function openProductForm(p){$('productFormCard').style.display='block';$('formTitle').textContent=p?'Editar producto':'Agregar producto';if(p){$('editId').value=p.id;$('pName').value=p.name;$('pCategory').value=p.category;$('pBarcode').value=p.barcode;$('pCost').value=p.cost;$('pPrice').value=p.price;$('pStock').value=p.stock}else resetProductForm();$('productFormCard').scrollIntoView({behavior:'smooth'})}
 function closeProductForm(){$('productFormCard').style.display='none'}
 function resetProductForm(){['editId','pName','pBarcode','pCost','pPrice','pStock'].forEach(id=>$(id).value='');$('pCategory').value='Ropa'}
@@ -460,8 +466,8 @@ $('rSales').textContent=money(total);
 $('rCost').textContent=money(cost);
 $('rProfit').textContent=money(total-cost-expenses);
 $('rCount').textContent=db.sales.length;
-$('salesRows').innerHTML=db.sales.length?db.sales.map(s=>`<tr><td>${new Date(s.date).toLocaleString('es-MX')}</td><td>${s.items.reduce((a,i)=>a+i.qty,0)}</td><td>${esc(s.payment)}</td><td>${money(s.total)}</td><td>${money(s.profit)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">Todavía no hay ventas.</td></tr>';
-}
+$('salesRows').innerHTML=db.sales.length?db.sales.map(s=>`<tr><td>${new Date(s.date).toLocaleString('es-MX')}</td><td>${s.items.reduce((a,i)=>a+i.qty,0)}</td><td>${esc(s.payment)}</td><td>${money(s.total)}</td><td>${money(s.profit)}</td><td><button onclick="reprintTicket('${s.id}')">Imprimir</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">Todavía no hay ventas.</td></tr>';
+
 function dateKey(value){
 if(typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value))return value;
 const d=new Date(value);
