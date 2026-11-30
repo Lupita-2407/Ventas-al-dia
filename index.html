@@ -392,36 +392,48 @@ items.forEach(i=>{let p=db.products.find(y=>y.id===i.id);if(p)p.stock-=i.qty});
 let sale={ticketNumber:db.sales.reduce((max,x)=>Math.max(max,Number(x.ticketNumber)||0),0)+1,id:Date.now().toString(),date:new Date().toISOString(),items,total,profit:items.reduce((a,i)=>a+(i.price-i.cost)*i.qty,0),payment:method,received:method==='Efectivo'?received:total,change:method==='Efectivo'?received-total:0};
 db.sales.unshift(sale);persist();cart=[];$('received').value='';renderCart();printTicket(sale);alert('¡Venta guardada correctamente!')}
 
+
 function printTicket(s){
   $('ticket').innerHTML=`
     <center>
-      <h2 style="margin:0;font-size:22px">A·N</h2>
+      <h2 style="margin:0;font-size:24px">A·N</h2>
       <h2 style="margin:2px 0">A·N beauty shop</h2>
       <div>BÁSICOS Y TENDENCIA</div>
       <hr>
-      <div>◉ WhatsApp: 436 104 4333</div>
+      <div>🟢 WhatsApp: 436 104 4333</div>
       <hr>
       <b>COMPROBANTE DE VENTA</b>
-      <div>Ticket: ${s.ticketNumber || 'Pendiente'}</div>
+      <h2 style="margin:8px 0">TICKET #${s.ticketNumber}</h2>
       <div>${new Date(s.date).toLocaleString('es-MX')}</div>
     </center>
     <hr>
     <b>PRODUCTOS</b>
     ${s.items.map(i=>`
       <div style="margin-top:8px">
-        ${esc(i.name)}<br>
-        ${i.qty} x ${money(i.price)}
-        <span style="float:right">${money(i.subtotal)}</span>
+        <b>${esc(i.name)}</b>
+        <div style="display:flex;justify-content:space-between">
+          <span>${i.qty} x ${money(i.price)}</span>
+          <span>${money(i.subtotal)}</span>
+        </div>
       </div>
     `).join('')}
     <hr>
-    <div>Subtotal: <span style="float:right">${money(s.total)}</span></div>
-    <h2 style="text-align:right">TOTAL: ${money(s.total)}</h2>
+    <div style="display:flex;justify-content:space-between">
+      Subtotal:
+      <b>${money(s.total)}</b>
+    </div>
+    <h2 style="text-align:right;font-size:21px">
+      TOTAL: ${money(s.total)}
+    </h2>
     <hr>
     <b>FORMA DE PAGO</b>
     <div>${esc(s.payment)}</div>
-    <div>Recibido: <span style="float:right">${money(s.received)}</span></div>
-    <div>Cambio: <span style="float:right">${money(s.change)}</span></div>
+    <div style="display:flex;justify-content:space-between">
+      Recibido: <span>${money(s.received)}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between">
+      Cambio: <span>${money(s.change)}</span>
+    </div>
     <hr>
     <center>
       <b>¡GRACIAS POR TU COMPRA!</b>
