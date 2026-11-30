@@ -389,7 +389,7 @@ $('received').addEventListener('input',updateChange);$('payment').addEventListen
 function updateChange(){let c=Number($('received').value||0)-cartTotal();$('change').textContent=money(Math.max(0,c))}
 function finishSale(){if(!cart.length)return alert('Agrega al menos un producto.');let total=cartTotal(),method=$('payment').value,received=Number($('received').value||0);if(method==='Efectivo'&&received<total)return alert('El efectivo recibido no alcanza para cubrir el total.');let items=[];for(let x of cart){let p=db.products.find(y=>y.id===x.id);if(!p||p.stock<x.qty)return alert('La existencia cambió. Revisa el carrito.');items.push({id:p.id,name:p.name,qty:x.qty,price:p.price,cost:p.cost,subtotal:p.price*x.qty})}
 items.forEach(i=>{let p=db.products.find(y=>y.id===i.id);if(p)p.stock-=i.qty});
-let sale={ticketNumber:db.sales.reduce((max,x)=>Math.max(max,Number(x.ticketNumber)||0),0)+1,id:Date.now().toString(),date:new Date().toISOString(),items,total,profit:items.reduce((a,i)=>a+(i.price-i.cost)*i.qty,0),payment:method,received:method==='Efectivo'?received:total,change:method==='Efectivo'?received-total:0};items.reduce((a,i)=>a+(i.price-i.cost)*i.qty,0),payment:method,received:method==='Efectivo'?received:total,change:method==='Efectivo'?received-total:0};
+let sale={ticketNumber:db.sales.reduce((max,x)=>Math.max(max,Number(x.ticketNumber)||0),0)+1,id:Date.now().toString(),date:new Date().toISOString(),items,total,profit:items.reduce((a,i)=>a+(i.price-i.cost)*i.qty,0),payment:method,received:method==='Efectivo'?received:total,change:method==='Efectivo'?received-total:0};
 db.sales.unshift(sale);persist();cart=[];$('received').value='';renderCart();printTicket(sale);alert('¡Venta guardada correctamente!')}
 
 function printTicket(s){
