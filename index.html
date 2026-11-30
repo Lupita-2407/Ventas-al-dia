@@ -780,9 +780,10 @@ window.setPOSData(JSON.parse(localStorage.getItem(KEY) || '{"products":[],"sales
       }, 2000);
 
     } catch (error) {
-      status("● Error de conexión");
-      alert("No se pudo conectar con Firebase. Revisa tu conexión a internet.");
-    }
+  console.error("ERROR FIREBASE:", error);
+  status("● Error de conexión");
+  alert("Error Firebase: " + error.code + "\n" + error.message);
+}
   });
 }).catch(error => {
   message.textContent = "Error al configurar Firebase.";
