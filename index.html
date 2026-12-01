@@ -709,16 +709,24 @@ function status(text) {
 }
 
 loginButton.onclick = async () => {
-  message.textContent = "";
+  message.textContent = "Conectando con Firebase...";
   loginButton.disabled = true;
+
   try {
     await signInWithEmailAndPassword(
       auth,
       document.getElementById("fbEmail").value.trim(),
       document.getElementById("fbPassword").value
     );
+
+    message.textContent = "Inicio de sesión correcto.";
+
   } catch (error) {
-    message.textContent = "No se pudo iniciar sesión. Revisa tu correo y contraseña.";
+    console.error("Error de acceso:", error);
+
+    message.textContent =
+      "Error: " + error.code + " - " + error.message;
+
   } finally {
     loginButton.disabled = false;
   }
