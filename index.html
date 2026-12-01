@@ -789,9 +789,15 @@ onSnapshot(ref, snapshot => {
     status("● Datos sincronizados");
 
   } catch (error) {
-    console.error("Error Firebase:", error);
-    status("● Error al sincronizar");
+  console.error("Error Firebase:", error);
 
+  status(
+    "Error Firebase: " +
+    (error.code || "") +
+    " " +
+    (error.message || error)
+  );
+}
   } finally {
     syncing = false;
   }
