@@ -748,25 +748,28 @@ setPersistence(auth, browserLocalPersistence).then(() => {
       }
 
       lastSynced = localStorage.getItem(KEY) || "";
-window.setPOSData(JSON.parse(localStorage.getItem(KEY) || '{"products":[],"sales":[]}'));
-      onSnapshot(ref, snapshot => {
-        if (!snapshot.exists()) return;
-        const cloud = JSON.stringify(snapshot.data().data);
-        const current = localStorage.getItem(KEY) || "";
 
-       onSnapshot(ref, snapshot => {
+window.setPOSData(
+  JSON.parse(
+    localStorage.getItem(KEY) ||
+    '{"products":[],"sales":[],"expenses":[],"cuts":[]}'
+  )
+);
+
+onSnapshot(ref, snapshot => {
   if (!snapshot.exists()) return;
 
   const cloudData = snapshot.data().data;
+  if (!cloudData) return;
+
   const cloud = JSON.stringify(cloudData);
   const current = localStorage.getItem(KEY) || "";
 
   if (cloud !== current && current === lastSynced) {
     window.setPOSData(cloudData);
-    lastSynced = cloud;
+    lastSynced = localStorage.getItem(KEY) || "";
   }
 });
-
       setInterval(async () => {
         if (syncing || !navigator.onLine) return;
         const current = localStorage.getItem(KEY) || "";
