@@ -254,7 +254,9 @@ function loadDB(){
   }
 }
 
-function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function persist(){
+  localStorage.setItem(KEY,JSON.stringify(db));
+}
 let barcodeReader=null;
 
 async function loadZXing(){
@@ -752,12 +754,18 @@ window.setPOSData(JSON.parse(localStorage.getItem(KEY) || '{"products":[],"sales
         const cloud = JSON.stringify(snapshot.data().data);
         const current = localStorage.getItem(KEY) || "";
 
-        if (cloud !== current && current === lastSynced) {
-          localStorage.setItem(KEY, cloud);
-          lastSynced = cloud;
-          location.reload();
-        }
-      });
+       onSnapshot(ref, snapshot => {
+  if (!snapshot.exists()) return;
+
+  const cloudData = snapshot.data().data;
+  const cloud = JSON.stringify(cloudData);
+  const current = localStorage.getItem(KEY) || "";
+
+  if (cloud !== current && current === lastSynced) {
+    window.setPOSData(cloudData);
+    lastSynced = cloud;
+  }
+});
 
       setInterval(async () => {
         if (syncing || !navigator.onLine) return;
