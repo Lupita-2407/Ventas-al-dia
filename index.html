@@ -771,24 +771,31 @@ onSnapshot(ref, snapshot => {
   }
 });
       setInterval(async () => {
-        if (syncing || !navigator.onLine) return;
-        const current = localStorage.getItem(KEY) || "";
-        if (current === lastSynced) return;
+  if (syncing || !navigator.onLine) return;
 
-        syncing = true;
-        try {
-          await setDoc(ref, {
-            data: JSON.parse(current),
-            updatedAt: Date.now()
-          });
-          lastSynced = current;
-          status("● Datos sincronizados");
-        } catch (error) {
-          status("● Error al sincronizar");
-        } finally {
-          syncing = false;
-        }
-      }, 2000);
+  const current = localStorage.getItem(KEY) || "";
+
+  if (!current || current === lastSynced) return;
+
+  syncing = true;
+
+  try {
+    await setDoc(ref, {
+      data: JSON.parse(current),
+      updatedAt: Date.now()
+    });
+
+    lastSynced = localStorage.getItem(KEY) || "";
+    status("● Datos sincronizados");
+
+  } catch (error) {
+    console.error("Error Firebase:", error);
+    status("● Error al sincronizar");
+
+  } finally {
+    syncing = false;
+  }
+}, 2000);
 
     } catch (error) {
   console.error("ERROR FIREBASE:", error);
