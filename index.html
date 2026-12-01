@@ -696,6 +696,13 @@ const KEY = "ventasAlDia_v1";
 const login = document.getElementById("firebaseLogin");
 const message = document.getElementById("fbMessage");
 const loginButton = document.getElementById("fbLoginButton");
+console.log("LOGIN:", login);
+console.log("MESSAGE:", message);
+console.log("LOGIN BUTTON:", loginButton);
+
+if (!loginButton) {
+  alert("ERROR: No se encontró el botón de inicio de sesión");
+}
 let syncing = false;
 let lastSynced = "";
 
