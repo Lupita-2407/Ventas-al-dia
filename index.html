@@ -709,7 +709,7 @@ function status(text) {
 }
 
 loginButton.onclick = async () => {
-  message.textContent = "Conectando con Firebase...";
+  message.textContent = "BOTÓN DETECTADO. Conectando...";
   loginButton.disabled = true;
 
   try {
@@ -719,13 +719,10 @@ loginButton.onclick = async () => {
       document.getElementById("fbPassword").value
     );
 
-    message.textContent = "Inicio de sesión correcto.";
-
   } catch (error) {
     console.error("Error de acceso:", error);
-
     message.textContent =
-      "Error: " + error.code + " - " + error.message;
+      error.code + ": " + error.message;
 
   } finally {
     loginButton.disabled = false;
