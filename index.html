@@ -554,10 +554,10 @@ import {
 import {
   getFirestore,
   doc,
+  getDoc,
   setDoc,
   onSnapshot
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-
 
 /* CONFIGURACIÓN FIREBASE */
 
@@ -724,8 +724,16 @@ function scheduleCloudSave() {
 }
 
 
-function connectCloud(currentUser) {
+async function connectCloud(currentUser) {
   user = currentUser;
+
+  const oldRef = doc(
+    firestore,
+    "users",
+    currentUser.uid,
+    "appData",
+    "main"
+  );
 
   cloudRef = doc(
     firestore,
@@ -735,40 +743,71 @@ function connectCloud(currentUser) {
     "main"
   );
 
-  status("Conectando...");
+  status("Revisando datos anteriores...");
 
-  if (unsubscribe) unsubscribe();
+  try {
+    const oldSnapshot = await getDoc(oldRef);
+    const newSnapshot = await getDoc(cloudRef);
 
-  unsubscribe = onSnapshot(
-    cloudRef,
+    if (oldSnapshot.exists()) {
+      const oldData = oldSnapshot.data();
 
-    snapshot => {
-      if (snapshot.exists()) {
-        const remote = normalize(snapshot.data().data || {});
+      const destinationHasData =
+        newSnapshot.exists() &&
+        Object.values(
+          normalize(newSnapshot.data().data || {})
+        ).some(list => list.length > 0);
 
-        if (!dirty) {
-          db = remote;
-          persist();
-          lastCloud = JSON.stringify(remote);
-          renderAll();
-        }
+      if (!destinationHasData) {
+        const migrated = convertLegacyData(oldData);
 
-        status("● Conectado a la nube");
+        await setDoc(cloudRef, {
+          data: migrated,
+          updatedAt: Date.now(),
+          migratedFrom: "appData/main"
+        });
 
-      } else {
-        lastCloud = "";
-        dirty = true;
-        scheduleCloudSave();
+        db = migrated;
+        persist();
+        dirty = false;
+
+        alert("¡Tus datos anteriores se recuperaron correctamente!");
       }
-    },
-
-    error => {
-      console.error(error);
-      status("● Error de conexión");
     }
-  );
-}
 
+    if (unsubscribe) unsubscribe();
+
+    unsubscribe = onSnapshot(
+      cloudRef,
+      snapshot => {
+        if (snapshot.exists()) {
+          const remote = normalize(snapshot.data().data || {});
+
+          if (!dirty) {
+            db = remote;
+            persist();
+            lastCloud = JSON.stringify(remote);
+            renderAll();
+          }
+
+          status("● Datos sincronizados");
+        }
+      },
+      error => {
+        console.error(error);
+        status("● Error de conexión");
+      }
+    );
+
+  } catch (error) {
+    console.error("Error al recuperar datos:", error);
+    status("● Error al recuperar datos");
+
+    alert(
+      "No se pudieron recuperar los datos: " + error.message
+    );
+  }
+}
 
 /* INICIO DE SESIÓN */
 
