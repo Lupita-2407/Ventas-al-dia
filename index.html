@@ -724,6 +724,62 @@ function scheduleCloudSave() {
 }
 
 
+
+function convertLegacyData(oldData) {
+  const data = oldData?.Data || {};
+
+  return normalize({
+    products: (data.Products || []).map(p => ({
+      id: String(p.Id || uid()),
+      name: p.Name || "",
+      barcode: p.Barcode || "",
+      category: p.Category || "",
+      cost: Number(p.Cost || 0),
+      price: Number(p.Price || 0),
+      stock: Number(p.Stock || 0)
+    })),
+
+    sales: (data.Sales || []).map(s => ({
+      id: String(s.Id || uid()),
+      date: s.Date || new Date().toISOString(),
+      total: Number(s.Total || 0),
+      payment: Number(s.Received || s.Total || 0),
+      change: Number(s.Change || 0),
+      paymentMethod: s.Payment || "",
+      profit: Number(s.Profit || 0),
+      ticketNumber: s.TicketNumber || "",
+      items: (s.Items || []).map(item => ({
+        id: String(item.Id || uid()),
+        name: item.Name || "",
+        price: Number(item.Price || 0),
+        cost: Number(item.Cost || 0),
+        quantity: Number(item.qty || item.quantity || 0),
+        subtotal: Number(item.Subtotal || 0)
+      }))
+    })),
+
+    expenses: (data.Expenses || []).map(e => ({
+      id: String(e.Id || uid()),
+      date: e.Date || new Date().toISOString(),
+      description: e.Concept || e.Category || "Gasto",
+      category: e.Category || "",
+      amount: Number(e.Amount || 0),
+      payment: e.Payment || ""
+    })),
+
+    cuts: (data.Cuts || []).map(c => ({
+      id: String(c.Id || uid()),
+      date: c.Date || new Date().toISOString(),
+      sales: Number(c.Cash || 0),
+      expenses: Number(c.Expenses || 0),
+      profit: Number(c.Profit || 0),
+      balance: Number(c.Cash || 0),
+      other: Number(c.Other || 0)
+    })),
+
+    movements: []
+  });
+}
 async function connectCloud(currentUser) {
   user = currentUser;
 
