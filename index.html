@@ -912,7 +912,8 @@ function useLocalMode() {
   renderAll();
 }
 
-onAuthStateChanged(auth, currentUser => {
+
+onAuthStateChanged(auth, async currentUser => {
   if (currentUser) {
     localMode = false;
 
@@ -920,7 +921,9 @@ onAuthStateChanged(auth, currentUser => {
     $("appView").classList.remove("hidden");
 
     loadLocal();
-    connectCloud(currentUser);
+
+    await connectCloud(currentUser);
+
     renderAll();
 
   } else if (!localMode) {
@@ -928,6 +931,7 @@ onAuthStateChanged(auth, currentUser => {
     $("appView").classList.add("hidden");
   }
 });
+
 
 
 /* NAVEGACIÓN */
