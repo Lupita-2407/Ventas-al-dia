@@ -1412,21 +1412,34 @@ function renderMovements(){
 
 function addExpense(event){
   if(event) event.preventDefault();
-  const description=valueOf("expenseDescription","expenseConcept").trim();
+
+  const description=valueOf("expenseName","expenseDescription","expenseConcept").trim();
   const amount=Number(valueOf("expenseAmount"));
+
   if(!description || !Number.isFinite(amount)||amount<=0){
     alert("Escribe el concepto y un importe válido.");
     return;
   }
+
   db.expenses.push({
-    id:uid(),description,concept:description,
+    id:uid(),
+    description,
+    concept:description,
     category:valueOf("expenseCategory")||"General",
-    amount,date:valueOf("expenseDate")||today(),
+    amount,
+    date:valueOf("expenseDate")||today(),
     payment:valueOf("expensePayment")||"Efectivo"
   });
+
   save();
-  if(element("expenseForm")) $("expenseForm").reset();
-  else if(element("expenseDescription")) $("expenseDescription").value="";
+
+  if(element("expenseForm")){
+    $("expenseForm").reset();
+  }else{
+    $("expenseName").value="";
+    $("expenseAmount").value="";
+  }
+
   renderAll();
 }
 
