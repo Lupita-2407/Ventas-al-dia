@@ -49,10 +49,34 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
  #ticketPrint .tline{border-top:1px dashed #000;margin:7px 0}
  @page{size:80mm auto;margin:3mm}
 }
+.brand-area {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-logo {
+  width: 65px;
+  height: 65px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: white;
+}
 </style>
 </head>
 <body>
-<header><div class="headerline"><div><div class="brand">Ventas al Día!</div><div class="tag">A·N BEAUTY SHOP · BÁSICOS Y TENDENCIA</div></div><div class="status" id="saveStatus">Guardado en este dispositivo</div></div></header>
+<header>
+  <div class="headerline">
+    <div class="brand-area">
+      <img src="logo_ventas_al_dia.png" alt="Ventas al Día!" class="app-logo">
+      <div>
+        <div class="brand">Ventas al Día!</div>
+        <div class="tag">A·N BEAUTY SHOP · BÁSICOS Y TENDENCIA</div>
+      </div>
+    </div>
+    <div class="status" id="saveStatus">Guardado en este dispositivo</div>
+  </div>
+</header>
 <nav id="tabs">
 <button class="active" data-tab="inicio">Inicio</button><button data-tab="venta">Venta</button><button data-tab="inventario">Inventario</button><button data-tab="movimientos">Entradas / salidas</button><button data-tab="gastos">Gastos</button><button data-tab="corte">Corte de caja</button><button data-tab="reportes">Reportes</button><button data-tab="datos">Datos</button>
 </nav>
