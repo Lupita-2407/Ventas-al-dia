@@ -1349,23 +1349,48 @@ function deleteProduct(id){
 function registerMovement(){
   const productId=valueOf("movementProduct");
   const type=valueOf("movementType");
-  const quantity=Number(valueOf("movementQuantity"));
+  const quantity=Number(valueOf("movementQty"));
+  const note=valueOf("movementNote");
   const p=db.products.find(x=>String(x.id)===String(productId));
-  if(!p){alert("Selecciona un producto.");return;}
-  if(!Number.isFinite(quantity)||quantity<=0){alert("Escribe una cantidad válida.");return;}
-  if(type==="Salida" && quantity>Number(p.stock)){
+
+  if(!p){
+    alert("Selecciona un producto.");
+    return;
+  }
+
+  if(!Number.isFinite(quantity)||quantity<=0){
+    alert("Escribe una cantidad válida.");
+    return;
+  }
+
+  if(type==="salida" && quantity>Number(p.stock)){
     alert("No hay suficiente existencia.");
     return;
   }
-  p.stock += type==="Entrada" ? quantity : -quantity;
+
+  p.stock=Number(p.stock||0)+(type==="entrada"?quantity:-quantity);
+
   db.movements.push({
-    id:uid(),productId:p.id,productName:p.name,
-    type,quantity,date:new Date().toISOString()
+    id:uid(),
+    productId:p.id,
+    productName:p.name,
+    type:type==="entrada"?"Entrada":"Salida",
+    quantity,
+    note,
+    date:new Date().toISOString()
   });
+
   save();
-  if(element("movementQuantity")) $("movementQuantity").value="";
+
+  $("movementQty").value="";
+  $("movementNote").value="";
+
   renderAll();
 }
+$("movementForm")?.addEventListener("submit",function(e){
+  e.preventDefault();
+  registerMovement();
+});
 
 function renderMovements(){
   const select=element("movementProduct");
