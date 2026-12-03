@@ -959,18 +959,23 @@ function renderHome(){
   const low = db.products.filter(p=>Number(p.stock || 0)<=5).length;
 
   setText(["mSales","todaySales"],money(total));
-  setText(["mProfit","todayProfit"],money(profit));
+  setText(["mTickets"],sales.length);
   setText(["mProducts","todayProducts"],db.products.length);
-  setText(["mStock","lowStock"],low);
+  setText(["mLow","mStock","lowStock"],low);
 
-  const recent = element("recentSales");
+  const recent = element("homeSales","recentSales");
+
   if(recent){
-    recent.innerHTML = db.sales.slice().reverse().slice(0,8).map(s=>`
-      <div class="list-row">
-        <b>Ticket ${esc(s.ticketNumber || "—")}</b>
-        <span>${esc(s.date || "")}</span>
-        <strong>${money(s.total)}</strong>
-      </div>`).join("") || "<p>Aún no hay ventas.</p>";
+    recent.innerHTML = db.sales.slice()
+      .sort((a,b)=>new Date(b.date)-new Date(a.date))
+      .slice(0,8)
+      .map(s=>`
+        <div class="list-row">
+          <b>Ticket ${esc(s.ticketNumber || "—")}</b>
+          <span>${new Date(s.date).toLocaleString("es-MX")}</span>
+          <strong>${money(s.total)}</strong>
+        </div>
+      `).join("") || "<p>Aún no hay ventas.</p>";
   }
 }
 
