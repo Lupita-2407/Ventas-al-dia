@@ -1691,6 +1691,59 @@ window.addEventListener("online",()=>{
 loadLocal();
 renderAll();
 
+function generateSalesReport(){
+  const from=valueOf("reportFrom");
+  const to=valueOf("reportTo");
+  const output=element("reportOutput");
+
+  if(!from || !to){
+    alert("Selecciona las fechas de inicio y fin.");
+    return;
+  }
+
+  if(from>to){
+    alert("La fecha inicial no puede ser posterior a la fecha final.");
+    return;
+  }
+
+  const sales=db.sales.filter(s=>{
+    const date=String(s.date||"").slice(0,10);
+    return date>=from && date<=to;
+  });
+
+  const expenses=db.expenses.filter(e=>{
+    const date=String(e.date||"").slice(0,10);
+    return date>=from && date<=to;
+  });
+
+  const totalSales=sales.reduce((a,s)=>a+Number(s.total||0),0);
+  const totalExpenses=expenses.reduce((a,e)=>a+Number(e.amount||0),0);
+  const profit=sales.reduce((a,s)=>a+Number(s.profit||0),0)-totalExpenses;
+
+  output.innerHTML=`
+    <h3>Resultados del reporte</h3>
+    <p>Periodo: ${from} al ${to}</p>
+    <div class="list-row">
+      <span>Tickets vendidos</span>
+      <strong>${sales.length}</strong>
+    </div>
+    <div class="list-row">
+      <span>Total de ventas</span>
+      <strong>${money(totalSales)}</strong>
+    </div>
+    <div class="list-row">
+      <span>Total de gastos</span>
+      <strong>${money(totalExpenses)}</strong>
+    </div>
+    <div class="list-row">
+      <span>Ganancia estimada</span>
+      <strong>${money(profit)}</strong>
+    </div>
+  `;
+}
+
+$("runReport")?.addEventListener("click",generateSalesReport);
+
 </script>
 </body>
 </html>
