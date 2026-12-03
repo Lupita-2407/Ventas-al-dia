@@ -539,6 +539,36 @@ Iniciar sesión
 </div>
 </section>
 
+<section class="panel" id="negocio">
+  <div class="card">
+    <h2>Datos del negocio</h2>
+    <p>Personaliza la información que aparecerá en tus tickets.</p>
+
+    <label>Nombre del negocio</label>
+    <input id="businessName" placeholder="A·N beauty shop">
+
+    <label>Eslogan</label>
+    <input id="businessSlogan" placeholder="BÁSICOS Y TENDENCIA">
+
+    <label>Número de WhatsApp</label>
+    <input id="businessWhatsapp" placeholder="436 104 4333">
+
+    <label>Mensaje de agradecimiento</label>
+    <input id="businessThanks" placeholder="¡Gracias por tu compra!">
+
+    <label>Tamaño del ticket</label>
+    <select id="ticketSize">
+      <option value="80">80 mm</option>
+      <option value="58">58 mm</option>
+    </select>
+
+    <button class="btn pink" id="saveBusinessData" style="width:100%;margin-top:15px">
+      Guardar datos del negocio
+    </button>
+    <p id="businessMessage"></p>
+  </div>
+</section>
+
 <section class="panel" id="datos">
 <div class="card">
 <h2>Respaldo de información</h2>
@@ -1091,15 +1121,61 @@ function finishSale(){
 }
 $("chargeBtn")?.addEventListener("click",finishSale);
 
+const BUSINESS_KEY = "ventasAlDia_business";
+
+function loadBusinessData(){
+  const defaults = {
+    name:"A·N beauty shop",
+    slogan:"BÁSICOS Y TENDENCIA",
+    whatsapp:"436 104 4333",
+    thanks:"¡Gracias por tu compra!",
+    size:"80"
+  };
+
+  let data = defaults;
+
+  try{
+    data = {...defaults,...JSON.parse(localStorage.getItem(BUSINESS_KEY)||"{}")};
+  }catch(e){}
+
+  $("businessName").value=data.name;
+  $("businessSlogan").value=data.slogan;
+  $("businessWhatsapp").value=data.whatsapp;
+  $("businessThanks").value=data.thanks;
+  $("ticketSize").value=data.size;
+
+  return data;
+}
+
+function saveBusinessData(){
+  const data = {
+    name:valueOf("businessName").trim(),
+    slogan:valueOf("businessSlogan").trim(),
+    whatsapp:valueOf("businessWhatsapp").trim(),
+    thanks:valueOf("businessThanks").trim(),
+    size:valueOf("ticketSize")
+  };
+
+  localStorage.setItem(BUSINESS_KEY,JSON.stringify(data));
+  setText(["businessMessage"],"¡Datos del negocio guardados correctamente!");
+}
+
+$("saveBusinessData")?.addEventListener("click",saveBusinessData);
+
+loadBusinessData();
+
 function printTicket(sale){
   const ticket=element("ticketPrint","ticket");
   if(!ticket) return;
 
+  const business=loadBusinessData();
+  const size=business.size==="58"?"58":"80";
+
   ticket.innerHTML=`
     <div class="ticket-content">
-      <h2>A·N beauty shop</h2>
-      <p>BÁSICOS Y TENDENCIA</p>
-      <p>WhatsApp: 436 104 4333</p>
+      <h2>${esc(business.name)}</h2>
+      <p>${esc(business.slogan)}</p>
+      <p>WhatsApp: ${esc(business.whatsapp)}</p>
       <hr>
       <p>Ticket: ${esc(sale.ticketNumber)}</p>
       <p>${new Date(sale.date).toLocaleString("es-MX")}</p>
@@ -1110,13 +1186,12 @@ function printTicket(sale){
         <span>${money(x.qty*x.price)}</span></p>
       `).join("")}
       <hr>
-      ${Number(sale.discount)>0?`<p>Descuento: ${money(sale.discount)}</p>`:""}
       <h3>TOTAL: ${money(sale.total)}</h3>
       <p>Pago: ${esc(sale.payment)}</p>
       <p>Recibido: ${money(sale.received)}</p>
       <p>Cambio: ${money(sale.change)}</p>
       <hr>
-      <p>¡Gracias por tu compra!</p>
+      <p>${esc(business.thanks)}</p>
     </div>`;
 
   const printWindow=window.open("","_blank","width=400,height=650");
@@ -1131,10 +1206,16 @@ function printTicket(sale){
     <html>
     <head>
       <meta charset="utf-8">
-      <title>Ticket A·N beauty shop</title>
+      <title>Ticket ${esc(business.name)}</title>
       <style>
-        @page{size:80mm auto;margin:3mm}
-        body{font-family:Arial,sans-serif;width:74mm;margin:0 auto;color:#000;font-size:12px}
+        @page{size:${size}mm auto;margin:3mm}
+        body{
+          font-family:Arial,sans-serif;
+          width:${Number(size)-6}mm;
+          margin:0 auto;
+          color:#000;
+          font-size:12px
+        }
         .ticket-content{text-align:center}
         h2{font-size:19px;margin:5px 0}
         p{margin:7px 0}
@@ -1150,6 +1231,7 @@ function printTicket(sale){
   printWindow.focus();
   printWindow.onload=()=>printWindow.print();
 }
+
 function openProductForm(id=null){
   const card=element("productFormCard");
   if(card) card.style.display="block";
