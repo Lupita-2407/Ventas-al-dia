@@ -1110,6 +1110,7 @@ function printTicket(sale){
         <span>${money(x.qty*x.price)}</span></p>
       `).join("")}
       <hr>
+      ${Number(sale.discount)>0?`<p>Descuento: ${money(sale.discount)}</p>`:""}
       <h3>TOTAL: ${money(sale.total)}</h3>
       <p>Pago: ${esc(sale.payment)}</p>
       <p>Recibido: ${money(sale.received)}</p>
@@ -1118,9 +1119,37 @@ function printTicket(sale){
       <p>¡Gracias por tu compra!</p>
     </div>`;
 
-  window.print();
-}
+  const printWindow=window.open("","_blank","width=400,height=650");
 
+  if(!printWindow){
+    alert("Permite las ventanas emergentes para imprimir el ticket.");
+    return;
+  }
+
+  printWindow.document.write(`
+    <!doctype html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>Ticket A·N beauty shop</title>
+      <style>
+        @page{size:80mm auto;margin:3mm}
+        body{font-family:Arial,sans-serif;width:74mm;margin:0 auto;color:#000;font-size:12px}
+        .ticket-content{text-align:center}
+        h2{font-size:19px;margin:5px 0}
+        p{margin:7px 0}
+        hr{border:0;border-top:1px dashed #000;margin:9px 0}
+        h3{font-size:17px}
+      </style>
+    </head>
+    <body>${ticket.innerHTML}</body>
+    </html>
+  `);
+
+  printWindow.document.close();
+  printWindow.focus();
+  printWindow.onload=()=>printWindow.print();
+}
 function openProductForm(id=null){
   const card=element("productFormCard");
   if(card) card.style.display="block";
