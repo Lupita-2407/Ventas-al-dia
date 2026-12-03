@@ -1468,7 +1468,7 @@ function saveCashCut(){
   const totalSales=sales.reduce((a,x)=>a+Number(x.total||0),0);
   const totalExpenses=expenses.reduce((a,x)=>a+Number(x.amount||0),0);
   const profit=sales.reduce((a,x)=>a+Number(x.profit||0),0)-totalExpenses;
-  const cash=Number(valueOf("cutCash"))||0;
+  const cash=Number(valueOf("openingCash"))||0;
   const other=Number(valueOf("cutOther"))||0;
 
   db.cuts.push({
@@ -1484,20 +1484,37 @@ function saveCashCut(){
 
 function renderCuts(){
   const sales=todaySales().reduce((a,x)=>a+Number(x.total||0),0);
-  const expenses=db.expenses.filter(x=>String(x.date).slice(0,10)===today())
+
+  const expenses=db.expenses
+    .filter(x=>String(x.date).slice(0,10)===today())
     .reduce((a,x)=>a+Number(x.amount||0),0);
-  const profit=todaySales().reduce((a,x)=>a+Number(x.profit||0),0)-expenses;
-  setText(["cutSales"],money(sales));
-  setText(["cutExpenses"],money(expenses));
-  setText(["cutProfit"],money(profit));
-  const box=element("cutHistory","cutRows");
+
+  const profit=todaySales()
+    .reduce((a,x)=>a+Number(x.profit||0),0)-expenses;
+
+  const opening=Number(valueOf("openingCash"))||0;
+
+  const summary=element("cutSummary");
+
+  if(summary){
+    summary.innerHTML=`
+      <div class="list-row"><span>Ventas del día</span><strong>${money(sales)}</strong></div>
+      <div class="list-row"><span>Gastos del día</span><strong>${money(expenses)}</strong></div>
+      <div class="list-row"><span>Efectivo inicial</span><strong>${money(opening)}</strong></div>
+      <div class="list-row"><span>Ganancia estimada</span><strong>${money(profit)}</strong></div>
+    `;
+  }
+
+  const box=element("cutHistory");
+
   if(box){
     box.innerHTML=db.cuts.slice().reverse().map(c=>`
       <div class="list-row">
         <b>${new Date(c.date).toLocaleString("es-MX")}</b>
         <span>Ventas: ${money(c.sales)} · Gastos: ${money(c.expenses)}</span>
         <strong>Ganancia: ${money(c.profit)}</strong>
-      </div>`).join("") || "<p>No hay cortes guardados.</p>";
+      </div>
+    `).join("") || "<p>No hay cortes guardados.</p>";
   }
 }
 
@@ -1656,7 +1673,7 @@ element("closeProductForm")?.addEventListener("click",closeProductForm);
 element("movementSaveButton","registerMovementButton","saveMovementButton")?.addEventListener("click",registerMovement);
 element("expenseForm")?.addEventListener("submit",addExpense);
 element("expenseSaveButton","addExpenseButton")?.addEventListener("click",addExpense);
-element("saveCutButton")?.addEventListener("click",saveCashCut);
+element("saveCut")?.addEventListener("click",saveCashCut);
 
 element("finishSaleButton","chargeButton","checkoutButton")?.addEventListener("click",finishSale);
 element("clearCartButton")?.addEventListener("click",clearCart);
