@@ -1053,8 +1053,8 @@ function finishSale(){
     alert("La cantidad recibida no alcanza para cubrir la venta.");
     return;
   }
-$("chargeBtn")?.addEventListener("click",finishSale);
-  for(const item of cart){
+
+    for(const item of cart){
     const p=db.products.find(x=>String(x.id)===String(item.id));
     if(!p || Number(p.stock)<item.qty){
       alert("La existencia de "+item.name+" cambió. Revisa el inventario.");
@@ -1089,6 +1089,7 @@ $("chargeBtn")?.addEventListener("click",finishSale);
   if(element("received")) $("received").value="";
   renderAll();
 }
+$("chargeBtn")?.addEventListener("click",finishSale);
 
 function printTicket(sale){
   const ticket=element("ticketPrint","ticket");
