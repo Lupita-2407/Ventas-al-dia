@@ -365,6 +365,20 @@ Iniciar sesión
 <div id="cartList" class="empty">Agrega productos para comenzar</div>
 <label>Descuento ($)</label>
 <input id="discount" type="number" min="0" step=".01" value="0">
+<label>Forma de pago</label>
+<select id="payment">
+  <option value="Efectivo">Efectivo</option>
+  <option value="Transferencia">Transferencia</option>
+  <option value="Tarjeta">Tarjeta</option>
+</select>
+
+<label>Cantidad recibida ($)</label>
+<input id="received" type="number" min="0" step=".01" placeholder="Dinero recibido">
+
+<div class="total">
+  <span>Cambio</span>
+  <span id="changeAmount">$0.00</span>
+</div>
 <div class="total"><span>Total</span><span id="cartTotal">$0.00</span></div>
 <div class="btnrow">
 <button class="btn green" id="chargeBtn">Cobrar venta</button>
@@ -1013,7 +1027,9 @@ function renderCart(){
   updateChange();
 }
 function cartTotal(){
-  return cart.reduce((a,x)=>a+x.price*x.qty,0);
+  const subtotal = cart.reduce((a,x)=>a+(Number(x.price)||0)*(Number(x.qty)||0),0);
+  const discount = Math.max(0,Number(valueOf("discount"))||0);
+  return Math.max(0,subtotal-discount);
 }
 
 function clearCart(){
@@ -1024,9 +1040,10 @@ function clearCart(){
 function updateChange(){
   const total=cartTotal();
   const received=Number(valueOf("received"))||0;
-  setText(["change"],money(Math.max(0,received-total)));
-}
+  const change=Math.max(0,received-total);
 
+  setText(["changeAmount","change"],money(change));
+}
 function finishSale(){
   if(!cart.length){alert("Agrega productos antes de cobrar.");return;}
   const total=cartTotal();
@@ -1036,7 +1053,7 @@ function finishSale(){
     alert("La cantidad recibida no alcanza para cubrir la venta.");
     return;
   }
-
+$("chargeBtn")?.addEventListener("click",finishSale);
   for(const item of cart){
     const p=db.products.find(x=>String(x.id)===String(item.id));
     if(!p || Number(p.stock)<item.qty){
