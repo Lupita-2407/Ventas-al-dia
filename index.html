@@ -930,24 +930,27 @@ function renderHome(){
 }
 
 function renderProductPicker(){
-  const picker = element("productPicker");
+  const picker = element("saleResults","productPicker");
   if(!picker) return;
+
   const search = valueOf("saleSearch").toLowerCase().trim();
+
   const products = db.products.filter(p=>
-    `${p.name} ${p.barcode} ${p.category}`.toLowerCase().includes(search)
+    `${p.name||""} ${p.barcode||""} ${p.category||""}`.toLowerCase().includes(search)
   );
+
   picker.innerHTML = products.map(p=>`
     <button type="button" class="product-option" data-product="${esc(p.id)}">
       <span>${esc(p.name)}</span>
       <small>${esc(p.category || "")} · Existencia: ${Number(p.stock)||0}</small>
       <strong>${money(p.price)}</strong>
-    </button>`).join("") || "<p>No se encontraron productos.</p>";
+    </button>
+  `).join("") || "<p>No se encontraron productos.</p>";
 
   picker.querySelectorAll("[data-product]").forEach(b=>{
     b.addEventListener("click",()=>addToCart(b.dataset.product));
   });
 }
-
 function addToCart(id){
   const p = db.products.find(x=>String(x.id)===String(id));
   if(!p) return;
