@@ -1144,30 +1144,42 @@ function saveProduct(event){
 }
 
 function renderInventory(){
-  const rows=element("inventoryRows");
+  const rows=element("inventoryList","inventoryRows");
   if(!rows) return;
+
   const search=valueOf("inventorySearch").toLowerCase().trim();
+
   const products=db.products.filter(p=>
-    `${p.name} ${p.barcode} ${p.category}`.toLowerCase().includes(search)
+    `${p.name||""} ${p.barcode||""} ${p.category||""}`.toLowerCase().includes(search)
   );
+
   rows.innerHTML=products.map(p=>`
-    <tr>
-      <td>${esc(p.name)}</td>
-      <td>${esc(p.category||"")}</td>
-      <td>${esc(p.barcode||"")}</td>
-      <td>${money(p.cost)}</td>
-      <td>${money(p.price)}</td>
-      <td>${Number(p.stock)||0}</td>
-      <td>
+    <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid #e5e7eb">
+      <div>
+        <b>${esc(p.name||"Sin nombre")}</b><br>
+        <small>
+          ${esc(p.category||"")} ·
+          Código: ${esc(p.barcode||"Sin código")} ·
+          Costo: ${money(p.cost)} ·
+          Precio: ${money(p.price)} ·
+          Existencia: ${Number(p.stock)||0}
+        </small>
+      </div>
+      <div>
         <button type="button" data-edit="${esc(p.id)}">Editar</button>
         <button type="button" data-delete="${esc(p.id)}">Eliminar</button>
-      </td>
-    </tr>`).join("") || `<tr><td colspan="7">No hay productos registrados.</td></tr>`;
+      </div>
+    </div>
+  `).join("") || "<p>No hay productos registrados.</p>";
 
-  rows.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>openProductForm(b.dataset.edit)));
-  rows.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>deleteProduct(b.dataset.delete)));
+  rows.querySelectorAll("[data-edit]").forEach(b=>
+    b.addEventListener("click",()=>openProductForm(b.dataset.edit))
+  );
+
+  rows.querySelectorAll("[data-delete]").forEach(b=>
+    b.addEventListener("click",()=>deleteProduct(b.dataset.delete))
+  );
 }
-
 function editProduct(id){
   const p=db.products.find(x=>String(x.id)===String(id));
   if(!p) return;
