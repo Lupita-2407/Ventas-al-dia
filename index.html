@@ -969,11 +969,15 @@ function addToCart(id){
 }
 
 function renderCart(){
-  const box = element("cart");
+  const box = element("cartList","cart");
   if(!box) return;
+
   box.innerHTML = cart.map((item,i)=>`
     <div class="cart-row">
-      <div><b>${esc(item.name)}</b><br><small>${money(item.price)} c/u</small></div>
+      <div>
+        <b>${esc(item.name)}</b><br>
+        <small>${money(item.price)} c/u</small>
+      </div>
       <div>
         <button type="button" data-minus="${i}">−</button>
         <b>${item.qty}</b>
@@ -981,7 +985,8 @@ function renderCart(){
         <button type="button" data-remove="${i}">✕</button>
       </div>
       <strong>${money(item.price*item.qty)}</strong>
-    </div>`).join("") || "<p>Agrega productos a la venta.</p>";
+    </div>
+  `).join("") || "<p>Agrega productos a la venta.</p>";
 
   box.querySelectorAll("[data-minus]").forEach(b=>b.addEventListener("click",()=>{
     const i=Number(b.dataset.minus);
@@ -989,6 +994,7 @@ function renderCart(){
     if(cart[i]?.qty<=0) cart.splice(i,1);
     renderCart();
   }));
+
   box.querySelectorAll("[data-plus]").forEach(b=>b.addEventListener("click",()=>{
     const i=Number(b.dataset.plus);
     const p=db.products.find(x=>String(x.id)===String(cart[i]?.id));
@@ -996,6 +1002,7 @@ function renderCart(){
     else alert("No hay más existencia disponible.");
     renderCart();
   }));
+
   box.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{
     cart.splice(Number(b.dataset.remove),1);
     renderCart();
@@ -1005,7 +1012,6 @@ function renderCart(){
   setText(["cartTotal"],money(total));
   updateChange();
 }
-
 function cartTotal(){
   return cart.reduce((a,x)=>a+x.price*x.qty,0);
 }
