@@ -744,8 +744,7 @@ async function syncToCloud(){
     pendingCloudSave = true;
     $("saveStatus").textContent = "Guardado local · Pendiente de internet";
     $("syncBadge").textContent = "Pendiente de sincronización";
-    $("syncInfo").textContent =
-      "No se pudo sincronizar. Tus cambios siguen guardados localmente.";
+    $("syncInfo").textContent = "No se pudo sincronizar. Tus cambios siguen guardados localmente.";
 
     console.error("Error de sincronización:",error);
   }
@@ -1681,8 +1680,12 @@ element("scanButton")?.addEventListener("click",scanCamera);
 element("closeScanner")?.addEventListener("click",closeScanner);
 
 element("inventorySearch")?.addEventListener("input",renderInventory);
-element("backupButton","exportBackupButton")?.addEventListener("click",exportBackup);
-element("importBackup")?.addEventListener("change",importBackup);
+element("exportBtn")?.addEventListener("click",exportBackup);
+element("importFile")?.addEventListener("change",importBackup);
+
+element("importBtn")?.addEventListener("click",()=>{
+  $("importFile").click();
+});
 
 window.addEventListener("online",()=>{
   if(currentUser) connectCloud(currentUser);
