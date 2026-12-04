@@ -1601,14 +1601,21 @@ function saveCashCut(){
 }
 
 function renderCuts(){
-  const sales=todaySales().reduce((a,x)=>a+Number(x.total||0),0);
+  const validSales=todaySales().filter(
+    x=>x.status!=="cancelled"
+  );
+
+  const sales=validSales.reduce(
+    (a,x)=>a+Number(x.total||0),0
+  );
 
   const expenses=db.expenses
     .filter(x=>String(x.date).slice(0,10)===today())
     .reduce((a,x)=>a+Number(x.amount||0),0);
 
-  const profit=todaySales()
-    .reduce((a,x)=>a+Number(x.profit||0),0)-expenses;
+  const profit=validSales.reduce(
+    (a,x)=>a+Number(x.profit||0),0
+  )-expenses;
 
   const opening=Number(valueOf("openingCash"))||0;
 
@@ -1636,18 +1643,21 @@ function renderCuts(){
   }
 }
 
-
 function renderSales(){
   const box=element("recentSales","salesRows");
   if(!box) return;
 
   box.innerHTML=db.sales.slice().reverse().map(s=>`
     <div class="list-row" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e5e7eb">
+
       <div style="flex:1;min-width:150px">
         <b>Ticket ${esc(s.ticketNumber||"—")}</b><br>
         <small>${new Date(s.date).toLocaleString("es-MX")}</small><br>
         <small>Pago: ${esc(s.payment||"—")}</small><br>
-        <small>Productos: ${(s.items||[]).reduce((n,x)=>n+(Number(x.qty)||0),0)}</small>
+        <small>Productos: ${(s.items||[]).reduce((n,x)=>n+(Number(x.qty)||0),0)}</small><br>
+        ${s.status==="cancelled"
+          ? '<strong style="color:#c0392b">VENTA CANCELADA</strong>'
+          : '<strong>VENTA ACTIVA</strong>'}
       </div>
 
       <strong>${money(s.total)}</strong>
@@ -1655,6 +1665,12 @@ function renderSales(){
       <button type="button" data-reprint="${esc(s.id)}">
         Ver / imprimir
       </button>
+
+      ${s.status==="cancelled" ? "" : `
+        <button type="button" data-cancel="${esc(s.id)}">
+          Cancelar venta
+        </button>
+      `}
     </div>
   `).join("") || "<p>Aún no hay ventas.</p>";
 
@@ -1664,26 +1680,106 @@ function renderSales(){
       if(sale) printTicket(sale);
     })
   );
+
+  box.querySelectorAll("[data-cancel]").forEach(b=>
+    b.addEventListener("click",()=>{
+      cancelSale(b.dataset.cancel);
+    })
+  );
+}
+
+function cancelSale(id){
+  const sale=db.sales.find(
+    s=>String(s.id)===String(id)
+  );
+
+  if(!sale){
+    alert("No se encontró la venta.");
+    return;
+  }
+
+  if(sale.status==="cancelled"){
+    alert("Esta venta ya está cancelada.");
+    return;
+  }
+
+  const missing=(sale.items||[]).filter(item=>
+    !db.products.some(p=>String(p.id)===String(item.id))
+  );
+
+  if(missing.length){
+    alert("No se puede cancelar: uno o más productos ya no existen en el inventario.");
+    return;
+  }
+
+  const confirmCancel=confirm(
+    "¿Deseas cancelar el ticket "+sale.ticketNumber+
+    " por "+money(sale.total)+"?\n\n"+
+    "Las piezas regresarán al inventario."
+  );
+
+  if(!confirmCancel) return;
+
+  sale.items.forEach(item=>{
+    const p=db.products.find(
+      x=>String(x.id)===String(item.id)
+    );
+
+    p.stock=Number(p.stock||0)+Number(item.qty||0);
+  });
+
+  sale.status="cancelled";
+  sale.cancelledAt=new Date().toISOString();
+
+  save();
+  renderAll();
+
+  alert("Venta cancelada. Las piezas regresaron al inventario.");
 }
 
 function renderReports(){
-  const sales=db.sales;
-  const expenses=db.expenses.reduce((a,x)=>a+Number(x.amount||0),0);
-  const total=sales.reduce((a,x)=>a+Number(x.total||0),0);
-  const profit=sales.reduce((a,x)=>a+Number(x.profit||0),0)-expenses;
-  const units=sales.reduce((a,s)=>a+(s.items||[]).reduce((b,i)=>b+Number(i.qty||0),0),0);
+  const sales=db.sales.filter(s=>s.status!=="cancelled");
+
+  const expenses=db.expenses.reduce(
+    (a,x)=>a+Number(x.amount||0),0
+  );
+
+  const total=sales.reduce(
+    (a,x)=>a+Number(x.total||0),0
+  );
+
+  const profit=sales.reduce(
+    (a,x)=>a+Number(x.profit||0),0
+  )-expenses;
+
+  const units=sales.reduce(
+    (a,s)=>a+(s.items||[]).reduce(
+      (b,i)=>b+Number(i.qty||0),0
+    ),0
+  );
 
   setText(["reportSales","rSales"],money(total));
   setText(["reportExpenses"],money(expenses));
   setText(["reportUnits"],units);
   setText(["reportProfit","rProfit"],money(profit));
-  setText(["rCost"],money(sales.reduce((a,s)=>a+(s.items||[]).reduce((b,i)=>b+Number(i.cost||0)*Number(i.qty||0),0),0)));
+
+  setText(["rCost"],money(
+    sales.reduce((a,s)=>a+(s.items||[]).reduce(
+      (b,i)=>b+Number(i.cost||0)*Number(i.qty||0),0
+    ),0)
+  ));
+
   setText(["rCount"],sales.length);
 
   const box=element("reportHistory","salesRows");
+
   if(box && box.id==="reportHistory"){
     box.innerHTML=sales.slice().reverse().map(s=>`
-      <div class="list-row">Ticket ${esc(s.ticketNumber)} · ${esc(s.date)} · ${money(s.total)}</div>
+      <div class="list-row">
+        Ticket ${esc(s.ticketNumber)} ·
+        ${esc(s.date)} ·
+        ${money(s.total)}
+      </div>
     `).join("") || "<p>Sin ventas registradas.</p>";
   }
 }
