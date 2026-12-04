@@ -1169,6 +1169,7 @@ $("saveBusinessData")?.addEventListener("click",saveBusinessData);
 
 loadBusinessData();
 
+
 function printTicket(sale){
   const ticket=element("ticketPrint","ticket");
   if(!ticket) return;
@@ -1178,25 +1179,51 @@ function printTicket(sale){
 
   ticket.innerHTML=`
     <div class="ticket-content">
-      <h2>${esc(business.name)}</h2>
-      <p>${esc(business.slogan)}</p>
+
+      <div class="ticket-header">
+        <h2>${esc(business.name)}</h2>
+        <p>${esc(business.slogan)}</p>
+      </div>
+
       <p>WhatsApp: ${esc(business.whatsapp)}</p>
+
       <hr>
+
       <p>Ticket: ${esc(sale.ticketNumber)}</p>
       <p>${new Date(sale.date).toLocaleString("es-MX")}</p>
+
       <hr>
-      ${sale.items.map(x=>`
-        <p>${esc(x.name)}<br>
-        ${x.qty} × ${money(x.price)}
-        <span>${money(x.qty*x.price)}</span></p>
-      `).join("")}
+
+      <table>
+        <thead>
+          <tr>
+            <th>Cant.</th>
+            <th>Producto</th>
+            <th>P. Uni.</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${sale.items.map(x=>`
+            <tr>
+              <td>${Number(x.qty)||0}</td>
+              <td>${esc(x.name)}</td>
+              <td>${money(x.price)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+
       <hr>
+
       <h3>TOTAL: ${money(sale.total)}</h3>
       <p>Pago: ${esc(sale.payment)}</p>
       <p>Recibido: ${money(sale.received)}</p>
       <p>Cambio: ${money(sale.change)}</p>
+
       <hr>
+
       <p>${esc(business.thanks)}</p>
+
     </div>`;
 
   const printWindow=window.open("","_blank","width=400,height=650");
@@ -1212,22 +1239,73 @@ function printTicket(sale){
     <head>
       <meta charset="utf-8">
       <title>Ticket ${esc(business.name)}</title>
+
       <style>
         @page{size:${size}mm auto;margin:3mm}
+
         body{
           font-family:Arial,sans-serif;
           width:${Number(size)-6}mm;
           margin:0 auto;
           color:#000;
-          font-size:12px
+          font-size:12px;
         }
-        .ticket-content{text-align:center}
-        h2{font-size:19px;margin:5px 0}
-        p{margin:7px 0}
-        hr{border:0;border-top:1px dashed #000;margin:9px 0}
-        h3{font-size:17px}
+
+        .ticket-content{
+          text-align:left;
+        }
+
+        .ticket-header{
+          text-align:center;
+        }
+
+        h2{
+          font-size:19px;
+          margin:5px 0;
+        }
+
+        p{
+          margin:7px 0;
+        }
+
+        hr{
+          border:0;
+          border-top:1px dashed #000;
+          margin:9px 0;
+        }
+
+        table{
+          width:100%;
+          border-collapse:collapse;
+          text-align:left;
+          table-layout:auto;
+        }
+
+        th,td{
+          padding:5px 2px;
+          text-align:left;
+          vertical-align:top;
+        }
+
+        th{
+          border-bottom:1px solid #000;
+        }
+
+        td:last-child,th:last-child{
+          text-align:right;
+        }
+
+        td:first-child,th:first-child{
+          width:15%;
+        }
+
+        h3{
+          font-size:17px;
+          text-align:left;
+        }
       </style>
     </head>
+
     <body>${ticket.innerHTML}</body>
     </html>
   `);
