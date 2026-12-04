@@ -1245,16 +1245,56 @@ function openProductForm(id=null){
 }
 
 function closeProductForm(){
-  const card=element("productFormCard");
-  if(card) card.style.display="none";
   resetProductForm();
+
+  if($("productForm")){
+    $("productForm").reset();
+  }
+
+  if($("pStock")) $("pStock").value="0";
 }
 
 function resetProductForm(){
-  ["editId","pName","pCategory","pBarcode","pCost","pPrice","pStock"].forEach(id=>{
+  ["productId","pName","pBarcode","pCost","pPrice","pStock"].forEach(id=>{
     if($(id)) $(id).value="";
   });
+
+  if($("pCategory")) $("pCategory").selectedIndex=0;
+  if($("pStock")) $("pStock").value="0";
+
+  if($("saveProduct")) $("saveProduct").textContent="Guardar producto";
+  if($("cancelEdit")) $("cancelEdit").hidden=true;
+
   setText(["formTitle"],"Registrar producto");
+}
+
+function openProductForm(id=""){
+  resetProductForm();
+
+  if(id){
+    const p=db.products.find(x=>String(x.id)===String(id));
+
+    if(!p){
+      alert("No se encontró el producto.");
+      return;
+    }
+
+    $("productId").value=p.id;
+    $("pName").value=p.name||"";
+    $("pBarcode").value=p.barcode||"";
+    $("pCategory").value=p.category||"Ropa";
+    $("pCost").value=p.cost??0;
+    $("pPrice").value=p.price??0;
+    $("pStock").value=p.stock??0;
+
+    $("saveProduct").textContent="Guardar cambios";
+    $("cancelEdit").hidden=false;
+  }
+
+  $("productForm").scrollIntoView({
+    behavior:"smooth",
+    block:"start"
+  });
 }
 
 function saveProduct(event){
@@ -1262,8 +1302,8 @@ function saveProduct(event){
   const name=valueOf("pName").trim();
   if(!name){alert("Escribe el nombre del producto.");return;}
 
-  const id=valueOf("editId");
-  const data={
+    const id=valueOf("productId");
+    const data={
     id:id || uid(),
     name,
     category:valueOf("pCategory"),
