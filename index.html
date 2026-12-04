@@ -1237,13 +1237,6 @@ function printTicket(sale){
   printWindow.onload=()=>printWindow.print();
 }
 
-function openProductForm(id=null){
-  const card=element("productFormCard");
-  if(card) card.style.display="block";
-  if(id) editProduct(id);
-  else resetProductForm();
-}
-
 function closeProductForm(){
   resetProductForm();
 
