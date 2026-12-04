@@ -1628,19 +1628,34 @@ function renderCuts(){
   }
 }
 
+
 function renderSales(){
   const box=element("recentSales","salesRows");
   if(!box) return;
+
   box.innerHTML=db.sales.slice().reverse().map(s=>`
-    <div class="list-row">
-      <span><b>Ticket ${esc(s.ticketNumber||"—")}</b><br><small>${new Date(s.date).toLocaleString("es-MX")}</small></span>
+    <div class="list-row" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e5e7eb">
+      <div style="flex:1;min-width:150px">
+        <b>Ticket ${esc(s.ticketNumber||"—")}</b><br>
+        <small>${new Date(s.date).toLocaleString("es-MX")}</small><br>
+        <small>Pago: ${esc(s.payment||"—")}</small><br>
+        <small>Productos: ${(s.items||[]).reduce((n,x)=>n+(Number(x.qty)||0),0)}</small>
+      </div>
+
       <strong>${money(s.total)}</strong>
-      <button type="button" data-reprint="${esc(s.id)}">Ver / imprimir</button>
-    </div>`).join("") || "<p>Aún no hay ventas.</p>";
-  box.querySelectorAll("[data-reprint]").forEach(b=>b.addEventListener("click",()=>{
-    const sale=db.sales.find(s=>String(s.id)===String(b.dataset.reprint));
-    if(sale) printTicket(sale);
-  }));
+
+      <button type="button" data-reprint="${esc(s.id)}">
+        Ver / imprimir
+      </button>
+    </div>
+  `).join("") || "<p>Aún no hay ventas.</p>";
+
+  box.querySelectorAll("[data-reprint]").forEach(b=>
+    b.addEventListener("click",()=>{
+      const sale=db.sales.find(s=>String(s.id)===String(b.dataset.reprint));
+      if(sale) printTicket(sale);
+    })
+  );
 }
 
 function renderReports(){
