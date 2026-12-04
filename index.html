@@ -955,30 +955,45 @@ function showTab(tab){
 }
 
 function todaySales(){
-  const t = today();
-  return db.sales.filter(s=>String(s.date || s.Date || "").slice(0,10) === t);
+  const t=today();
+
+  return db.sales.filter(s=>
+    String(s.date||s.Date||"").slice(0,10)===t &&
+    s.status!=="cancelled"
+  );
 }
 
 function renderHome(){
-  const sales = todaySales();
-  const total = sales.reduce((a,s)=>a+Number(s.total || 0),0);
-  const profit = sales.reduce((a,s)=>a+Number(s.profit || 0),0);
-  const low = db.products.filter(p=>Number(p.stock || 0)<=5).length;
+  const sales=todaySales();
+
+  const total=sales.reduce(
+    (a,s)=>a+Number(s.total||0),0
+  );
+
+  const profit=sales.reduce(
+    (a,s)=>a+Number(s.profit||0),0
+  );
+
+  const low=db.products.filter(
+    p=>Number(p.stock||0)<=5
+  ).length;
 
   setText(["mSales","todaySales"],money(total));
   setText(["mTickets"],sales.length);
   setText(["mProducts","todayProducts"],db.products.length);
   setText(["mLow","mStock","lowStock"],low);
 
-  const recent = element("homeSales","recentSales");
+  const recent=element("homeSales","recentSales");
 
   if(recent){
-    recent.innerHTML = db.sales.slice()
+    recent.innerHTML=db.sales
+      .filter(s=>s.status!=="cancelled")
+      .slice()
       .sort((a,b)=>new Date(b.date)-new Date(a.date))
       .slice(0,8)
       .map(s=>`
         <div class="list-row">
-          <b>Ticket ${esc(s.ticketNumber || "—")}</b>
+          <b>Ticket ${esc(s.ticketNumber||"—")}</b>
           <span>${new Date(s.date).toLocaleString("es-MX")}</span>
           <strong>${money(s.total)}</strong>
         </div>
