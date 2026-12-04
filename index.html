@@ -1699,6 +1699,7 @@ element("received")?.addEventListener("input",updateChange);
 
 element("saveProductButton","productSaveButton","saveProduct")?.addEventListener("click",saveProduct);
 element("productForm")?.addEventListener("submit",saveProduct);
+element("cancelEdit")?.addEventListener("click",closeProductForm);
 element("newProductButton","addProductButton")?.addEventListener("click",()=>openProductForm());
 element("closeProductForm")?.addEventListener("click",closeProductForm);
 
